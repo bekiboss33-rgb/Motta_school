@@ -195,10 +195,7 @@
             </div>
         </div>
 
-        <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-4 shadow-lg">
-            <button onclick="navigateTo('admin'); state.loginPortal='teacher'; closeMobileMenu(); renderCurrentView();" class="flex items-center justify-center gap-1.5 bg-amber-500 text-royal-950 font-bold py-2.5 px-3 rounded-xl text-sm col-span-2">
-                    <span>👨‍🏫 መምህራን</span>
-                </button>
+       <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-4 shadow-lg">
             <div id="mobile-nav-links" class="grid grid-cols-2 gap-2 mb-3"></div>
             <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100">
                 <button onclick="navigateTo('results'); closeMobileMenu();" class="flex items-center justify-center gap-1.5 bg-emerald-600 text-white font-bold py-2.5 px-3 rounded-xl text-sm">
@@ -208,6 +205,12 @@
                 <button onclick="navigateTo('admin'); closeMobileMenu();" class="flex items-center justify-center gap-1.5 bg-royal-900 text-white font-bold py-2.5 px-3 rounded-xl text-sm">
                     <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <span data-i18n="nav_admin">አድሚን</span>
+                </button>
+                <button onclick="navigateTo('admin'); state.loginPortal='teacher'; closeMobileMenu(); renderCurrentView();" class="flex items-center justify-center gap-1.5 bg-amber-500 text-royal-950 font-bold py-2.5 px-3 rounded-xl text-sm col-span-2">
+                    <span>👨‍🏫 መምህራን</span>
+                </button>
+                <button onclick="openMobileSettingsModal(); closeMobileMenu();" class="flex items-center justify-center gap-1.5 bg-slate-800 text-white font-bold py-2.5 px-3 rounded-xl text-sm col-span-2">
+                    <span>⚙️ Settings (ቅንብሮች)</span>
                 </button>
             </div>
         </div>
@@ -2334,6 +2337,9 @@ function getAboutPageData() {
                                 <button type="button" onclick="showPasswordHint(this.form)" class="w-full text-xs font-bold text-royal-800 hover:underline pt-1">
                                     🔑 ${state.lang === 'am' ? 'ፓስወርድ ረሱ? (ፍንጭ አሳይ / Password Hint)' : 'Forgot Password? Show Hint'}
                                 </button>
+                                <button type="button" onclick="requestPasswordReset(this.form)" class="w-full text-xs font-bold text-amber-700 hover:underline pt-1">
+                                    📩 ${state.lang === 'am' ? 'ፓስወርድ ጠፋብኝ — ለአድሚን ጥያቄ ላክ' : 'Forgot Password — Notify Admin'}
+                                </button>
                             </form>
                         </div>
                     </div>
@@ -2478,22 +2484,37 @@ async function logActivity(action, details = '') {
                 : `${pwd[0]}${'*'.repeat(Math.max(2, pwd.length - 2))}${pwd[pwd.length - 1]} (${pwd.length} ፊደላት)`;
             showToast(state.lang === 'am' ? `🔑 የፓስወርድ ፍንጭ: ${hint}` : `🔑 Password Hint: ${hint}`, 'info');
         };
-        window.handleAdminLogin = (e) => {
+        window.requestPasswordReset = async (form) => {
+            const u = String(form?.username?.value || '').trim().toLowerCase();
+            if (!u) return showToast(state.lang === 'am' ? 'መጀመሪያ Username ያስገቡ!' : 'Enter your username first!', 'error');
+            await dbSave('messages', null, {
+                name: `መምህር (${u})`,
+                contact: u,
+                subject: '🔑 የፓስወርድ ማስተካከያ ጥያቄ (Password Reset Request)',
+                message: `Username "${u}" የሆነ መምህር ፓስወርድ ስለረሳ አዲስ ፓስወርድ እንዲሰጠው ጠይቋል።`,
+                read: false,
+                createdAt: Date.now()
+            });
+            showToast(state.lang === 'am' ? '✅ ጥያቄዎ ለርዕሰ መምህሩ ተልኳል!' : '✅ Reset request sent to Admin!', 'success');
+        };
+      window.handleAdminLogin = (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const u = fd.get('username').trim().toLowerCase();
             const p = fd.get('password').trim();
-            if (u === state.adminAccounts.principal.username.toLowerCase() && p === state.adminAccounts.principal.password) {
+            const portal = state.loginPortal || 'admin';
+
+            if (portal === 'admin' && u === state.adminAccounts.principal.username.toLowerCase() && p === state.adminAccounts.principal.password) {
                 state.adminSession = { role: 'principal', username: state.adminAccounts.principal.username, roleAm: 'ርዕሰ መምህር (Principal)', roleEn: 'School Principal' };
                 showToast(state.lang === 'am' ? 'እንኳን በደህና መጡ ርዕሰ መምህር!' : 'Welcome, Principal!', 'success');
                 logActivity('Login', 'ርዕሰ መምህር ገብቷል');
                 renderCurrentView();
-            } else if (u === state.adminAccounts.viceprincipal.username.toLowerCase() && p === state.adminAccounts.viceprincipal.password) {
+            } else if (portal === 'admin' && u === state.adminAccounts.viceprincipal.username.toLowerCase() && p === state.adminAccounts.viceprincipal.password) {
                 state.adminSession = { role: 'viceprincipal', username: state.adminAccounts.viceprincipal.username, roleAm: 'ምክትል ርዕሰ መምህር (Vice Principal)', roleEn: 'Vice Principal' };
                 logActivity('Login', 'ምክትል ርዕሰ መምህር ገብቷል');
                 showToast(state.lang === 'am' ? 'እንኳን በደህና መጡ ምክትል ርዕሰ መምህር!' : 'Welcome, Vice Principal!', 'success');
                 renderCurrentView();
-            } else {
+            } else if (portal === 'teacher') {
                 const teacher = state.teachers.find(
                     tc => String(tc.username).toLowerCase() === u && String(tc.password) === p
                 );
@@ -2509,8 +2530,10 @@ async function logActivity(action, details = '') {
                     showToast(state.lang === 'am' ? `እንኳን በደህና መጡ ${teacher.fullName}!` : `Welcome, ${teacher.fullName}!`, 'success');
                     renderCurrentView();
                 } else {
-                    showToast(state.lang === 'am' ? 'የተሳሳተ መግቢያ መረጃ!' : 'Invalid login credentials!', 'error');
+                    showToast(state.lang === 'am' ? 'የተሳሳተ የመምህር መግቢያ መረጃ!' : 'Invalid teacher credentials!', 'error');
                 }
+            } else {
+                showToast(state.lang === 'am' ? 'የተሳሳተ የአድሚን መግቢያ መረጃ!' : 'Invalid admin credentials!', 'error');
             }
         };
 
@@ -2630,7 +2653,6 @@ async function logActivity(action, details = '') {
                 const mSem = f.semester === 'all' || Number(s.semester) === Number(f.semester);
                 const mYear = f.academicYear === 'all' || String(s.academicYear || '2019') === f.academicYear;
                 return mQ && mG && mSec && mSem && mYear;
-                return mQ && mG && mSec && mSem;
             }).sort((a, b) => a.grade - b.grade || String(a.section).localeCompare(String(b.section)) || b.total - a.total);
 
             const uniqueSections = [...new Set(state.students.map(s => String(s.section || 'A').toUpperCase()))].sort();
@@ -2753,6 +2775,14 @@ async function logActivity(action, details = '') {
                                 </select>
                             </div>
                         </div>
+                      <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">የትምህርት ዓመት (Academic Year)</label>
+                            <select name="academicYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                <option value="2019" ${String(s?.academicYear||'2019')==='2019'?'selected':''}>2019 ዓ.ም</option>
+                                <option value="2020" ${String(s?.academicYear||'')==='2020'?'selected':''}>2020 ዓ.ም</option>
+                                <option value="2021" ${String(s?.academicYear||'')==='2021'?'selected':''}>2021 ዓ.ም</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-200">
@@ -2790,6 +2820,7 @@ async function logActivity(action, details = '') {
             const average = Number((total / SUBJECT_KEYS.length).toFixed(1));
             const docId = `${username}_sem${semester}`;
             const record = {
+                academicYear: String(fd.get('academicYear') || '2019'),
                 id: docId,
                 fullName: fd.get('fullName').trim(),
                 username,
@@ -3689,7 +3720,8 @@ async function logActivity(action, details = '') {
             const semVal = String(state.teacherSem || '1');
             const isAnnual = semVal === 'annual';
             const sem = isAnnual ? 1 : Number(semVal);
-            const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
+           // ትክክለኛው መስመር
+const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
             tc.assignedSubject = activeSub;
 
             const allSubjects = SUBJECT_KEYS;
