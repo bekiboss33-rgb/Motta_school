@@ -2738,9 +2738,8 @@ async function logActivity(action, details = '') {
             </div>`;
         }
 
-        window.openStudentFormModal = (id = null) => {
+window.openStudentFormModal = (id = null) => {
             const s = id ? state.students.find(x => x.id === id) : null;
-            const sc = (s && s.scores) || { amharic: 75, english: 75, math: 75, physics: 75, chemistry: 75, biology: 75, civics: 75, ict: 75 };
             openAdminModal(s ? t('btn_edit') : t('btn_add_student'), `
                 <form onsubmit="saveStudentForm(event, '${s ? escapeHtml(s.id) : ''}')" class="space-y-4 text-sm">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2775,7 +2774,7 @@ async function logActivity(action, details = '') {
                                 </select>
                             </div>
                         </div>
-                      <div class="sm:col-span-2">
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-700 mb-1">የትምህርት ዓመት (Academic Year)</label>
                             <select name="academicYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
                                 <option value="2019" ${String(s?.academicYear||'2019')==='2019'?'selected':''}>2019 ዓ.ም</option>
@@ -2785,16 +2784,8 @@ async function logActivity(action, details = '') {
                         </div>
                     </div>
 
-                    <div class="pt-3 border-t border-slate-200">
-                        <div class="text-xs font-extrabold text-royal-900 uppercase mb-2.5">${escapeHtml(t('col_score'))}</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            ${SUBJECT_KEYS.map(k => `
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(t('sub_' + k))}</label>
-                                    <input type="number" min="0" max="100" name="sub_${k}" value="${Number(sc[k] || 0)}" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300" />
-                                </div>
-                            `).join('')}
-                        </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+                        🔒 የተማሪ ውጤት መሙላትና ማስተካከል የሚቻለው በመምህራን ብቻ ነው። አድሚን የተማሪውን መረጃ ብቻ ማስተካከል ይችላል።
                     </div>
 
                     <div class="flex justify-end gap-2 pt-4">
@@ -2804,21 +2795,14 @@ async function logActivity(action, details = '') {
                 </form>
             `);
         };
-
-        window.saveStudentForm = async (e, oldId) => {
+       window.saveStudentForm = async (e, oldId) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const username = fd.get('username').trim().toLowerCase();
             const semester = Number(fd.get('semester'));
-            const scores = {};
-            let total = 0;
-            SUBJECT_KEYS.forEach(k => {
-                const v = Math.max(0, Math.min(100, Number(fd.get('sub_' + k) || 0)));
-                scores[k] = v;
-                total += v;
-            });
-            const average = Number((total / SUBJECT_KEYS.length).toFixed(1));
             const docId = `${username}_sem${semester}`;
+            const existing = state.students.find(x => x.id === (oldId || docId)) || state.students.find(x => x.id === docId);
+
             const record = {
                 academicYear: String(fd.get('academicYear') || '2019'),
                 id: docId,
@@ -2828,10 +2812,10 @@ async function logActivity(action, details = '') {
                 grade: Number(fd.get('grade')),
                 section: fd.get('section').trim().toUpperCase(),
                 semester,
-                scores,
-                total,
-                average,
-                status: average >= 50 ? 'Pass' : 'Fail',
+                scores: existing?.scores || {},
+                total: existing?.total ?? 0,
+                average: existing?.average ?? 0,
+                status: existing?.status || 'INCOMPLETE',
                 updatedAt: Date.now()
             };
             if (oldId && oldId !== docId) {
@@ -2842,7 +2826,7 @@ async function logActivity(action, details = '') {
             showToast(t('saved_success'), 'success');
         };
 
-        window.downloadStudentExcelTemplate = () => {
+     window.downloadStudentExcelTemplate = () => {
             const sample = [{
                 FullName: "አለሙ ተስፋዬ (Alemu Tesfaye)",
                 Username: "alemu12",
@@ -2850,13 +2834,13 @@ async function logActivity(action, details = '') {
                 Grade: 12,
                 Section: "A",
                 Semester: 1,
-                Amharic: 85, English: 82, Math: 90, Physics: 88, Chemistry: 84, Biology: 86, Civics: 91, ICT: 93
+                AcademicYear: "2019"
             }];
             const ws = XLSX.utils.json_to_sheet(sample);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Students_Template");
-            XLSX.writeFile(wb, "Motta_Students_Results_Template.xlsx");
-            showToast(state.lang === 'am' ? 'የተማሪዎች ናሙና Excel ወርዷል!' : 'Student Excel template downloaded!', 'info');
+            XLSX.writeFile(wb, "Motta_Students_Roster_Template.xlsx");
+            showToast(state.lang === 'am' ? 'የተማሪዎች መመዝገቢያ ናሙና Excel ወርዷል!' : 'Student roster Excel template downloaded!', 'info');
         };
 
         window.exportStudentsToExcel = () => {
@@ -2886,7 +2870,7 @@ async function logActivity(action, details = '') {
             showToast(state.lang === 'am' ? 'የተማሪዎች ዝርዝር ወደ Excel ወርዷል!' : 'Students exported to Excel!', 'success');
         };
 
-        window.handleStudentExcelImport = async (e) => {
+       window.handleStudentExcelImport = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             try {
@@ -2912,27 +2896,21 @@ async function logActivity(action, details = '') {
 
                     if (!fullName || !username) continue;
 
-                    const scores = {
-                        amharic: Number(get(['amharic']) || 0),
-                        english: Number(get(['english']) || 0),
-                        math: Number(get(['math', 'mathematics']) || 0),
-                        physics: Number(get(['physics']) || 0),
-                        chemistry: Number(get(['chemistry']) || 0),
-                        biology: Number(get(['biology']) || 0),
-                        civics: Number(get(['civics', 'citizenship']) || 0),
-                        ict: Number(get(['ict']) || 0)
-                    };
-                    const total = Object.values(scores).reduce((a, b) => a + b, 0);
-                    const average = Number((total / SUBJECT_KEYS.length).toFixed(1));
                     const docId = `${username}_sem${semester}`;
+                    const existing = state.students.find(x => x.id === docId);
+
                     await dbSave('students', docId, {
                         id: docId, fullName, username, secretCode, grade, section, semester,
                         academicYear: String(get(['academicyear', 'year', 'ዓመት']) || '2019').trim(),
-                        scores, total, average, status: average >= 50 ? 'Pass' : 'Fail', updatedAt: Date.now()
+                        scores: existing?.scores || {},
+                        total: existing?.total ?? 0,
+                        average: existing?.average ?? 0,
+                        status: existing?.status || 'INCOMPLETE',
+                        updatedAt: Date.now()
                     });
                     count++;
                 }
-                showToast(state.lang === 'am' ? `${count} የተማሪ መረጃዎች ከExcel ተጭነዋል!` : `Imported ${count} student records from Excel!`, 'success');
+                showToast(state.lang === 'am' ? `${count} የተማሪ መረጃዎች ከExcel ተጭነዋል (ውጤት ሳይነካ)!` : `Imported ${count} student rosters from Excel!`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast(state.lang === 'am' ? 'የExcel ፋይሉን ማንበብ አልተቻለም!' : 'Failed to parse Excel file!', 'error');
@@ -2940,7 +2918,6 @@ async function logActivity(action, details = '') {
                 e.target.value = '';
             }
         };
-
         function renderAdminStaffTab() {
             const f = state.adminStaffFilter;
             const q = f.search.trim().toLowerCase();
