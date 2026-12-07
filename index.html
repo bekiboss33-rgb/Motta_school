@@ -46,10 +46,6 @@
             font-family: 'Noto Sans Ethiopic', 'Inter', sans-serif;
             scroll-behavior: smooth;
         }
-        .tab-active {
-            background-color: #1e3a8a;
-            color: #ffffff;
-        }
         .fade-in {
             animation: fadeIn 0.25s ease-out forwards;
         }
@@ -67,19 +63,21 @@
             body * {
                 visibility: hidden !important;
             }
-            #printable-report-card, #printable-report-card * {
+            #printable-report-card, #printable-report-card *,
+            #printable-master-sheet, #printable-master-sheet * {
                 visibility: visible !important;
             }
-            #printable-report-card {
+            #printable-report-card, #printable-master-sheet {
                 position: fixed !important;
                 left: 0 !important;
                 top: 0 !important;
                 width: 100% !important;
                 margin: 0 !important;
-                padding: 20px !important;
+                padding: 16px !important;
                 box-shadow: none !important;
                 border: 2px solid #1e3a8a !important;
                 background: #ffffff !important;
+                color: #0f172a !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -185,8 +183,11 @@
                     <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <span data-i18n="nav_admin">አድሚን</span>
                 </button>
-         <button onclick="navigateTo('admin'); state.loginPortal='teacher'; renderCurrentView();" class="hidden sm:inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-royal-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition shadow-sm">
+                <button onclick="navigateTo('admin'); state.loginPortal='teacher'; renderCurrentView();" class="hidden sm:inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-royal-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition shadow-sm">
                     <span>👨‍🏫 መምህራን</span>
+                </button>
+                <button onclick="openMobileSettingsModal()" title="Settings" class="hidden sm:inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                    <span>⚙️</span>
                 </button>
                 <button onclick="toggleMobileMenu()" class="xl:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition" aria-label="Menu">
                     <svg id="menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -195,7 +196,7 @@
             </div>
         </div>
 
-       <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-4 shadow-lg">
+        <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-4 shadow-lg">
             <div id="mobile-nav-links" class="grid grid-cols-2 gap-2 mb-3"></div>
             <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100">
                 <button onclick="navigateTo('results'); closeMobileMenu();" class="flex items-center justify-center gap-1.5 bg-emerald-600 text-white font-bold py-2.5 px-3 rounded-xl text-sm">
@@ -241,9 +242,9 @@
                 <ul class="space-y-2 text-sm">
                     <li><button onclick="navigateTo('about')" class="hover:text-gold-400 transition" data-i18n="nav_about">ስለ እኛ እና ትምህርት ክፍሎች</button></li>
                     <li><button onclick="navigateTo('staff')" class="hover:text-gold-400 transition" data-i18n="nav_staff">የትምህርት ቤቱ ሰራተኞች</button></li>
+                    <li><button onclick="navigateTo('timetable')" class="hover:text-gold-400 transition" data-i18n="nav_timetable">የክፍልና የፈተና ፕሮግራም</button></li>
                     <li><button onclick="navigateTo('resources')" class="hover:text-gold-400 transition" data-i18n="nav_resources">የመማሪያ ግብዓቶች (9-12)</button></li>
                     <li><button onclick="navigateTo('results')" class="hover:text-gold-400 transition" data-i18n="nav_results_full">የተማሪዎች ውጤት መመልከቻ</button></li>
-                    <li><button onclick="navigateTo('admin')" class="hover:text-gold-400 transition" data-i18n="nav_admin_full">የአድሚን መቆጣጠሪያ</button></li>
                 </ul>
             </div>
             <div>
@@ -258,10 +259,10 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // 1. SCHOOL EMBLEM (uses the uploaded logo when one is set, otherwise the built-in SVG)
+        // 1. SCHOOL EMBLEM
         function createSchoolEmblemSVG(sizeClass = "w-full h-full") {
             const logo = state.schoolSettings.logoUrl;
             if (logo) {
@@ -310,7 +311,7 @@
             </svg>`;
         }
 
-        // 2. BILINGUAL DICTIONARY
+        // 2. BILINGUAL DICTIONARY & CURRICULUM SUBJECTS (ETHIOPIAN GRADES 9-12)
         const I18N = {
             am: {
                 school_name: "ሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት",
@@ -321,6 +322,7 @@
                 nav_home: "ዋና ገፅ",
                 nav_about: "ስለ እኛ",
                 nav_staff: "ሰራተኞች",
+                nav_timetable: "ፕሮግራም",
                 nav_notices: "ማስታወቂያ",
                 nav_resources: "ግብዓቶች",
                 nav_gallery: "ጋለሪ",
@@ -331,7 +333,7 @@
                 nav_admin_full: "የአድሚን መቆጣጠሪያ",
                 hero_badge: "ከ9ኛ እስከ 12ኛ ክፍል • ጥራት ያለው ትምህርት",
                 hero_motto: "ኑ ብርሃንን ተቀበሉ ሂዱ እና አንፀባርቁ!",
-                hero_desc: "የሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት ኦፊሴላዊ ድረ-ገጽ። የትምህርት ቤቱን መረጃዎች፣ የመማሪያ ግብዓቶችን፣ ማስታወቂያዎችን እና የተማሪዎችን ውጤት በቀላሉ ያግኙ።",
+                hero_desc: "የሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት ኦፊሴላዊ ድረ-ገጽ። የትምህርት ቤቱን መረጃዎች፣ የክፍል ፕሮግራም፣ የመማሪያ ግብዓቶችን፣ ማስታወቂያዎችን እና የተማሪዎችን ውጤት በቀላሉ ያግኙ።",
                 btn_check_results: "የተማሪ ውጤት ይመልከቱ",
                 btn_browse_resources: "የመማሪያ ግብዓቶች (9-12)",
                 stat_students: "ጠቅላላ ተማሪዎች",
@@ -346,7 +348,7 @@
                 footer_desc: "ሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት በምሥራቅ ጎጃም ዞን ከ9ኛ እስከ 12ኛ ክፍል ጥራት ያለው ትምህርት በመስጠት ብቁ ዜጎችን በማፍራት ላይ ይገኛል።",
                 copyright: "© 2019 ዓ.ም ሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት። መብቱ በህግ የተጠበቀ ነው።",
                 about_title: "ስለ ትምህርት ቤታችን",
-                about_subtitle: "ራዕያችን፣ ተልዕኳችን እና የትምህርት ክፍሎቻችን",
+                about_subtitle: "ራዕያችን፣ ተልዕኳችን፣ የትምህርት ክፍሎቻችን እና ክበባት",
                 vision_title: "ራዕይ (Vision)",
                 vision_text: "በሳይንስ፣ በቴክኖሎጂ እና በመልካም ሥነ-ምግባር የታነጹ ተወዳዳሪ ተማሪዎችን በማፍራት በአካባቢው ቀዳሚ የትምህርት ተቋም መሆን።",
                 mission_title: "ተልዕኮ (Mission)",
@@ -359,8 +361,8 @@
                 dept_social_sub: "ታሪክ፣ ጂኦግራፊ፣ ኢኮኖሚክስ እና የዜግነት ትምህርት",
                 dept_lang: "የቋንቋዎች ትምህርት ክፍል",
                 dept_lang_sub: "አማርኛ እና እንግሊዝኛ ቋንቋና ሥነ-ጽሑፍ",
-                dept_ict: "የአይሲቲ እና ቴክኒክ ክፍል",
-                dept_ict_sub: "ኢንፎርሜሽን ቴክኖሎጂ (ICT)፣ ላቦራቶሪ እና ዲጂታል ክህሎት",
+                dept_ict: "የአይሲቲ እና ሰውነት ማጎልመሻ",
+                dept_ict_sub: "ኢንፎርሜሽን ቴክኖሎጂ (ICT)፣ ላቦራቶሪ እና HPE",
                 staff_title: "የትምህርት ቤቱ ሰራተኞች",
                 staff_subtitle: "በሥራ ዘርፍ የተከፋፈለ የርዕሰ መምህራን፣ መምህራን እና ድጋፍ ሰጪ ሰራተኞች ዝርዝር",
                 search_staff_placeholder: "በሰራተኛ ስም ወይም በትምህርት ዓይነት ይፈልጉ...",
@@ -427,8 +429,8 @@
                 col_score: "ውጤት (ከ100)",
                 col_remark: "ደረጃ",
                 principal_sig: "የርዕሰ መምህር ፊርማ እና ማኅተም",
-                admin_login_title: "የአድሚን መግቢያ (ርዕሰ መምህር / ምክትል ርዕሰ መምህር)",
-                admin_login_sub: "የተማሪዎችን ውጤት፣ ሰራተኞችን፣ ማስታወቂያዎችን እና ግብዓቶችን ለመቆጣጠር ይግቡ",
+                admin_login_title: "የአድሚን እና መምህራን መግቢያ",
+                admin_login_sub: "የተማሪዎችን ውጤት፣ ሰራተኞችን፣ ፕሮግራሞችን እና ግብዓቶችን ለመቆጣጠር ይግቡ",
                 lbl_password: "የይለፍ ቃል (Password)",
                 btn_login: "ግባ",
                 btn_logout: "ውጣ",
@@ -470,8 +472,12 @@
                 sub_physics: "ፊዚክስ (Physics)",
                 sub_chemistry: "ኬሚስትሪ (Chemistry)",
                 sub_biology: "ባዮሎጂ (Biology)",
-                sub_civics: "የዜግነት ትምህርት (Civics)",
+                sub_history: "ታሪክ (History)",
+                sub_geography: "ጂኦግራፊ (Geography)",
+                sub_economics: "ኢኮኖሚክስ (Economics)",
+                sub_civics: "የዜግነት ትምህርት (Citizenship)",
                 sub_ict: "አይሲቲ (ICT)",
+                sub_hpe: "ሰውነት ማጎልመሻ (HPE)",
                 lbl_school_logo: "የትምህርት ቤቱ አርማ (Logo)",
                 lbl_hero_photo: "የዋና ገጽ ባነር ፎቶ (Hero Banner)",
                 btn_remove_image: "አስወግድ / ወደ ነባሪ መልስ",
@@ -484,8 +490,9 @@
                 db_connected: "Live Database Connected",
                 db_local: "Local Storage Mode",
                 nav_home: "Home",
-                nav_about: "About & Depts",
+                nav_about: "About & Clubs",
                 nav_staff: "Staff",
+                nav_timetable: "Timetable",
                 nav_notices: "Notices",
                 nav_resources: "Resources",
                 nav_gallery: "Gallery",
@@ -496,7 +503,7 @@
                 nav_admin_full: "Admin Dashboard",
                 hero_badge: "Grades 9 – 12 • Academic Excellence",
                 hero_motto: "Building a Generation Empowered by Knowledge, Ethics, and Technology!",
-                hero_desc: "Official portal of Motta General Secondary School. Access school updates, grade-specific learning materials, announcements, and official student report cards.",
+                hero_desc: "Official portal of Motta General Secondary School. Access school updates, class timetables, grade-specific learning materials, announcements, and official student report cards.",
                 btn_check_results: "Check Student Results",
                 btn_browse_resources: "Learning Resources (9-12)",
                 stat_students: "Total Students",
@@ -508,14 +515,14 @@
                 view_all: "View All",
                 our_departments: "Academic Departments",
                 footer_quick_links: "Quick Links",
-                footer_desc: "Motta General Secondary School in East Gojjam Zone delivers quality secondary education from Grades 8 through 12, preparing capable future leaders.",
+                footer_desc: "Motta General Secondary School in East Gojjam Zone delivers quality secondary education from Grades 9 through 12, preparing capable future leaders.",
                 copyright: "© 2026 Motta General Secondary School. All Rights Reserved.",
                 about_title: "About Our School",
-                about_subtitle: "Our Vision, Mission, Core Values & Academic Departments",
+                about_subtitle: "Our Vision, Mission, Core Values, Departments & Student Clubs",
                 vision_title: "Vision",
                 vision_text: "To be the leading center of secondary academic excellence in the region, nurturing students grounded in science, technology, and strong moral character.",
                 mission_title: "Mission",
-                mission_text: "To provide modern, inclusive, and high-quality education for Grades 8 to 12, equipping students for national examinations and lifelong success.",
+                mission_text: "To provide modern, inclusive, and high-quality education for Grades 9 to 12, equipping students for national examinations and lifelong success.",
                 values_title: "Core Values",
                 values_text: "Excellence, Integrity, Diligence, Inclusivity, Discipline, and Mutual Respect.",
                 dept_natural: "Natural Sciences Department",
@@ -524,8 +531,8 @@
                 dept_social_sub: "History, Geography, Economics, and Citizenship Education",
                 dept_lang: "Languages Department",
                 dept_lang_sub: "Amharic and English Language & Literature",
-                dept_ict: "ICT & Technical Studies",
-                dept_ict_sub: "Information & Communication Technology, Labs & Digital Literacy",
+                dept_ict: "ICT & Physical Education",
+                dept_ict_sub: "Information & Communication Technology, Labs & HPE",
                 staff_title: "School Staff Directory",
                 staff_subtitle: "Organized directory of School Leadership, Teachers (Grades 9–12), and Support Staff",
                 search_staff_placeholder: "Search by staff name or subject...",
@@ -544,7 +551,7 @@
                 notice_urgent: "Urgent",
                 notice_general: "General",
                 resources_title: "Learning Resources & Downloads",
-                resources_subtitle: "Textbooks (PDF), Worksheets, Worksheet Photos & Past Grade 8 & 12 National Exams",
+                resources_subtitle: "Textbooks (PDF), Worksheets, Worksheet Photos & Past Grade 12 National Exams",
                 search_resources_placeholder: "Search by title or subject...",
                 grade_label: "Grade ",
                 res_textbook: "PDF Textbook",
@@ -592,8 +599,8 @@
                 col_score: "Score (100%)",
                 col_remark: "Grade Level",
                 principal_sig: "Principal Signature & Official Stamp",
-                admin_login_title: "Admin Login (Principal & Vice Principal)",
-                admin_login_sub: "Sign in to manage results visibility, Excel rosters, staff, notices, and resources",
+                admin_login_title: "Admin & Teacher Login",
+                admin_login_sub: "Sign in to manage results visibility, Excel rosters, staff, timetables, and resources",
                 lbl_password: "Password",
                 btn_login: "Sign In",
                 btn_logout: "Log Out",
@@ -635,8 +642,12 @@
                 sub_physics: "Physics",
                 sub_chemistry: "Chemistry",
                 sub_biology: "Biology",
-                sub_civics: "Citizenship / Civics",
+                sub_history: "History",
+                sub_geography: "Geography",
+                sub_economics: "Economics",
+                sub_civics: "Citizenship Education",
                 sub_ict: "ICT",
+                sub_hpe: "Health & Physical Ed (HPE)",
                 lbl_school_logo: "School Logo",
                 lbl_hero_photo: "Home Page Hero Banner Photo",
                 btn_remove_image: "Remove / Restore default",
@@ -644,9 +655,21 @@
             }
         };
 
-        const SUBJECT_KEYS = ['amharic', 'english', 'math', 'physics', 'chemistry', 'biology', 'civics', 'ict'];
+        const ALL_SUBJECT_KEYS = ['amharic', 'english', 'math', 'physics', 'chemistry', 'biology', 'history', 'geography', 'economics', 'civics', 'ict', 'hpe'];
+        const STREAM_SUBJECTS = {
+            general: ['amharic', 'english', 'math', 'physics', 'chemistry', 'biology', 'history', 'geography', 'economics', 'civics', 'ict', 'hpe'],
+            natural: ['amharic', 'english', 'math', 'physics', 'chemistry', 'biology', 'civics', 'ict', 'hpe'],
+            social:  ['amharic', 'english', 'math', 'history', 'geography', 'economics', 'civics', 'ict', 'hpe']
+        };
+
+        function getSubjectsForStudent(grade, stream) {
+            const g = Number(grade);
+            if (g <= 10) return STREAM_SUBJECTS.general;
+            return stream === 'social' ? STREAM_SUBJECTS.social : STREAM_SUBJECTS.natural;
+        }
+
         const GRADES_LIST = [9, 10, 11, 12];
-        const LOCAL_STORAGE_KEY = 'motta_school_portal_data_v1';
+        const LOCAL_STORAGE_KEY = 'motta_school_portal_data_v2';
 
         // 3. STATE & FIREBASE SETUP
         const state = {
@@ -654,6 +677,7 @@
             route: 'home',
             adminTab: 'publish',
             adminSession: null,
+            loginPortal: 'admin',
             dbMode: 'connecting',
             students: [],
             staff: [],
@@ -664,12 +688,12 @@
             teachers: [],
             submissions: [],
             activityLogs: [],
+            timetables: [],
             publishSettings: {
-             
-                "9":  { "1": false, "2": false },
-                "10": { "1": false, "2": false },
-                "11": { "1": true,  "2": false },
-                "12": { "1": true,  "2": false }
+                "9":  { "1": false, "2": false, "annual": false },
+                "10": { "1": false, "2": false, "annual": false },
+                "11": { "1": true,  "2": false, "annual": false },
+                "12": { "1": true,  "2": false, "annual": false }
             },
             schoolSettings: {
                 academicYear: "2019 ዓ.ም (2026/27)",
@@ -690,6 +714,8 @@
             staffFilter: { search: '', category: 'all' },
             noticeFilter: { search: '', category: 'all' },
             resourceFilter: { grade: 12, search: '' },
+            timetableFilter: { grade: 12, section: 'A' },
+            masterFilter: { grade: 12, section: 'A', semester: '1' },
             adminStudentFilter: { search: '', grade: 'all', section: 'all', semester: 'all', academicYear: 'all' },
             adminStaffFilter: { search: '', category: 'all' },
             resultLookup: {
@@ -704,7 +730,7 @@
         let db = null;
         let auth = null;
         let currentUser = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'motta-secondary-school-v1';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'motta-secondary-school-v2';
 
         function t(key) {
             return (I18N[state.lang] && I18N[state.lang][key]) || key;
@@ -726,29 +752,31 @@
 
         // 4. SEED DATA & LOCALSTORAGE
         function getSeedData() {
-            const calcStudent = (fullName, username, secretCode, grade, section, semester, scores) => {
-                const vals = SUBJECT_KEYS.map(k => Number(scores[k] || 0));
+            const calcStudent = (fullName, username, secretCode, grade, section, stream, semester, scores, conduct = 'A', absentDays = 0) => {
+                const subs = getSubjectsForStudent(grade, stream);
+                const vals = subs.map(k => Number(scores[k] || 0));
                 const total = vals.reduce((a, b) => a + b, 0);
-                const average = Number((total / vals.length).toFixed(1));
+                const average = Number((total / subs.length).toFixed(1));
                 return {
                     id: `${username.toLowerCase()}_sem${semester}`,
                     fullName, username: username.toLowerCase(), secretCode: String(secretCode),
-                    grade: Number(grade), section: String(section).toUpperCase(), semester: Number(semester),
-                    scores, total, average, status: average >= 50 ? 'Pass' : 'Fail',
+                    grade: Number(grade), section: String(section).toUpperCase(),
+                    stream: Number(grade) <= 10 ? 'general' : (stream || 'natural'),
+                    semester: Number(semester),
+                    conduct, absentDays: Number(absentDays),
+                    scores, total, average, status: average >= 50 ? 'PROMOTED' : 'DETAINED',
+                    academicYear: '2019',
                     updatedAt: Date.now()
                 };
             };
 
             const students = [
-                calcStudent("ትዕግሥት አለማየሁ (Tigist Alemayehu)", "tigist12", "3344", 12, "A", 1, { amharic: 92, english: 89, math: 95, physics: 91, chemistry: 88, biology: 94, civics: 90, ict: 96 }),
-                calcStudent("ብሩክ ተስፋዬ (Biruk Tesfaye)", "biruk12", "7788", 12, "A", 1, { amharic: 84, english: 82, math: 88, physics: 85, chemistry: 80, biology: 86, civics: 88, ict: 90 }),
-                calcStudent("ትዕግሥት አለማየሁ (Tigist Alemayehu)", "tigist12", "3344", 12, "A", 2, { amharic: 94, english: 90, math: 96, physics: 92, chemistry: 91, biology: 95, civics: 92, ict: 97 }),
-                calcStudent("አበበ ከበደ (Abebe Kebede)", "abebe11", "1122", 11, "A", 1, { amharic: 86, english: 80, math: 91, physics: 87, chemistry: 84, biology: 82, civics: 89, ict: 92 }),
-                calcStudent("መቅደስ ጌታቸው (Mekdes Getachew)", "mekdes11", "2233", 11, "A", 1, { amharic: 90, english: 88, math: 89, physics: 84, chemistry: 87, biology: 91, civics: 93, ict: 90 }),
-                calcStudent("ሳሙኤል ታደሰ (Samuel Tadesse)", "samuel11", "4455", 11, "B", 1, { amharic: 74, english: 70, math: 68, physics: 65, chemistry: 72, biology: 75, civics: 78, ict: 80 }),
-                calcStudent("ሄለን አስፋው (Helen Asfaw)", "helen10", "6677", 10, "A", 1, { amharic: 88, english: 85, math: 83, physics: 80, chemistry: 84, biology: 86, civics: 90, ict: 88 }),
-                calcStudent("ዮናስ ሙሉጌታ (Yonas Mulugeta)", "yonas09", "8899", 9, "A", 1, { amharic: 79, english: 76, math: 81, physics: 75, chemistry: 77, biology: 80, civics: 84, ict: 85 }),
-
+                calcStudent("ትዕግሥት አለማየሁ (Tigist Alemayehu)", "tigist12", "3344", 12, "A", "natural", 1, { amharic: 92, english: 89, math: 95, physics: 91, chemistry: 88, biology: 94, civics: 90, ict: 96, hpe: 93 }, 'A', 0),
+                calcStudent("ብሩክ ተስፋዬ (Biruk Tesfaye)", "biruk12", "7788", 12, "A", "natural", 1, { amharic: 84, english: 82, math: 88, physics: 85, chemistry: 80, biology: 86, civics: 88, ict: 90, hpe: 87 }, 'A', 1),
+                calcStudent("ሰላም ታደሰ (Selam Tadesse)", "selam12", "5566", 12, "B", "social", 1, { amharic: 90, english: 88, math: 82, history: 93, geography: 91, economics: 89, civics: 94, ict: 87, hpe: 90 }, 'A', 0),
+                calcStudent("አበበ ከበደ (Abebe Kebede)", "abebe11", "1122", 11, "A", "natural", 1, { amharic: 86, english: 80, math: 91, physics: 87, chemistry: 84, biology: 82, civics: 89, ict: 92, hpe: 88 }, 'A', 2),
+                calcStudent("ሄለን አስፋው (Helen Asfaw)", "helen10", "6677", 10, "A", "general", 1, { amharic: 88, english: 85, math: 83, physics: 80, chemistry: 84, biology: 86, history: 87, geography: 85, economics: 82, civics: 90, ict: 88, hpe: 91 }, 'A', 0),
+                calcStudent("ዮናስ ሙሉጌታ (Yonas Mulugeta)", "yonas09", "8899", 9, "A", "general", 1, { amharic: 79, english: 76, math: 81, physics: 75, chemistry: 77, biology: 80, history: 78, geography: 82, economics: 74, civics: 84, ict: 85, hpe: 88 }, 'B', 3)
             ];
 
             const staff = [
@@ -758,13 +786,30 @@
                 { id: "stf_4", fullName: "መ/ርት ፍቅርተ ዘለቀ (Ms. Fikirte Zeleke)", roleCategory: "teachers", position: "መምህርት (Teacher)", subjectOrDept: "ፊዚክስ (Physics)", gradeRange: "9-12", phone: "+251 91 804 7788" },
                 { id: "stf_5", fullName: "መ/ር ደረጀ አያሌው (Mr. Dereje Ayalew)", roleCategory: "teachers", position: "መምህር (Teacher)", subjectOrDept: "ኬሚስትሪ (Chemistry)", gradeRange: "9-12", phone: "+251 91 805 9900" },
                 { id: "stf_6", fullName: "መ/ርት አለሚቱ ገብሬ (Ms. Alemitu Gebre)", roleCategory: "teachers", position: "መምህርት (Teacher)", subjectOrDept: "ባዮሎጂ (Biology)", gradeRange: "9-12", phone: "+251 91 806 1234" },
-                { id: "stf_7", fullName: "መ/ር ሙሉቀን ወርቁ (Mr. Muluken Worku)", roleCategory: "teachers", position: "መምህር (Teacher)", subjectOrDept: "እንግሊዝኛ (English)", gradeRange: "8-11", phone: "+251 91 807 4567" },
-                { id: "stf_8", fullName: "መ/ርት ራሄል ተፈራ (Ms. Rahel Tefera)", roleCategory: "teachers", position: "መምህርት (Teacher)", subjectOrDept: "አማርኛ እና ታሪክ (Amharic & History)", gradeRange: "8-10", phone: "+251 91 808 7890" },
+                { id: "stf_7", fullName: "መ/ር ሙሉቀን ወርቁ (Mr. Muluken Worku)", roleCategory: "teachers", position: "መምህር (Teacher)", subjectOrDept: "እንግሊዝኛ (English)", gradeRange: "9-12", phone: "+251 91 807 4567" },
+                { id: "stf_8", fullName: "መ/ርት ራሄል ተፈራ (Ms. Rahel Tefera)", roleCategory: "teachers", position: "መምህርት (Teacher)", subjectOrDept: "አማርኛ እና ታሪክ (Amharic & History)", gradeRange: "9-12", phone: "+251 91 808 7890" },
                 { id: "stf_9", fullName: "መ/ር ኤርሚያስ ታደለ (Mr. Ermias Tadele)", roleCategory: "teachers", position: "የአይሲቲ መምህር (ICT Teacher)", subjectOrDept: "አይሲቲ (ICT)", gradeRange: "9-12", phone: "+251 91 809 3210" },
                 { id: "stf_10", fullName: "አቶ አስማማው ቢተው (Ato Asmamaw Bitew)", roleCategory: "support", position: "የጥበቃ ሰራተኛ / ዘበኛ (Security Guard)", subjectOrDept: "ጥበቃ (Security)", gradeRange: "Campus", phone: "+251 91 810 1010" },
-                { id: "stf_11", fullName: "አቶ ወንድሙ አበራ (Ato Wondimu Abera)", roleCategory: "support", position: "የሌሊት ጥበቃ / ዘበኛ (Night Guard)", subjectOrDept: "ጥበቃ (Security)", gradeRange: "Campus", phone: "+251 91 811 2020" },
-                { id: "stf_12", fullName: "ወ/ሮ የሺ ሀይሉ (W/ro Yeshi Hailu)", roleCategory: "support", position: "የቤተ-መጻሕፍት ባለሙያ (Librarian)", subjectOrDept: "ቤተ-መጻሕፍት (Library)", gradeRange: "Campus", phone: "+251 91 812 3030" },
-                { id: "stf_13", fullName: "ወ/ሪት ቤተልሔም ሲሳይ (Ms. Bethlehem Sisay)", roleCategory: "support", position: "የሬጅስትራር ጸሐፊ (Registrar Clerk)", subjectOrDept: "አስተዳደር (Administration)", gradeRange: "Office", phone: "+251 91 813 4040" }
+                { id: "stf_11", fullName: "ወ/ሮ የሺ ሀይሉ (W/ro Yeshi Hailu)", roleCategory: "support", position: "የቤተ-መጻሕፍት ባለሙያ (Librarian)", subjectOrDept: "ቤተ-መጻሕፍት (Library)", gradeRange: "Campus", phone: "+251 91 812 3030" }
+            ];
+
+            const teachers = [
+                { id: "tamrat_math", fullName: "መ/ር ታምራት ሞላ", username: "tamrat_math", password: "123456", assignedGrade: 12, assignedSection: "A", assignedSubject: "math" },
+                { id: "fikirte_phy", fullName: "መ/ርት ፍቅርተ ዘለቀ", username: "fikirte_phy", password: "123456", assignedGrade: 12, assignedSection: "A", assignedSubject: "physics" }
+            ];
+
+            const timetables = [
+                {
+                    id: "tt_12_A", grade: 12, section: "A",
+                    examNote: "የ1ኛ ሴሚስተር ማጠቃለያ ፈተና ከጥር 15 – 22 ዓ.ም ይሰጣል።",
+                    schedule: {
+                        Monday:    ["Mathematics", "Physics", "English", "Chemistry", "Biology", "ICT"],
+                        Tuesday:   ["Physics", "Chemistry", "Mathematics", "Amharic", "Citizenship", "HPE"],
+                        Wednesday: ["Biology", "Mathematics", "Physics", "English", "Chemistry", "ICT"],
+                        Thursday:  ["Chemistry", "Biology", "Amharic", "Mathematics", "Physics", "Citizenship"],
+                        Friday:    ["English", "ICT", "Biology", "Mathematics", "Tutorial", "Club Activity"]
+                    }
+                }
             ];
 
             const notices = [
@@ -773,8 +818,8 @@
                     title: "የ11ኛ እና 12ኛ ክፍል የ1ኛ ሴሚስተር ውጤት ተለቀቀ!",
                     titleEn: "Grade 11 & 12 Semester 1 Results Published!",
                     category: "exam",
-                    content: "የሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት የ11ኛ እና 12ኛ ክፍል ተማሪዎች የ1ኛ ሴሚስተር ውጤታችሁን በድረ-ገጹ 'ውጤት' ክፍል ውስጥ በተሰጣችሁ Username እና ሚስጥር ኮድ መመልከት ትችላላችሁ። የ8ኛ–10ኛ ክፍል ውጤት በቅርቡ ይለቀቃል።",
-                    contentEn: "Grade 11 and 12 students can now view and print their Semester 1 official report cards under the Results tab using their Username and Secret Code. Grades 8–10 results will be published shortly.",
+                    content: "የሞጣ አጠቃላይ ሁለተኛ ደረጃ ትምህርት ቤት የ11ኛ እና 12ኛ ክፍል ተማሪዎች የ1ኛ ሴሚስተር ውጤታችሁን በድረ-ገጹ 'ውጤት' ክፍል ውስጥ በተሰጣችሁ Username እና ሚስጥር ኮድ መመልከት ትችላላችሁ።",
+                    contentEn: "Grade 11 and 12 students can now view and print their Semester 1 official report cards under the Results tab using their Username and Secret Code.",
                     date: "2026-11-20",
                     createdAt: Date.now() - 100000
                 },
@@ -784,19 +829,9 @@
                     titleEn: "General Parent-Teacher-Student Association Meeting",
                     category: "meeting",
                     content: "መጪው እሁድ ከጠዋቱ 2:30 ሰዓት ጀምሮ በትምህርት ቤቱ አዳራሽ ስለ 1ኛ ሴሚስተር የትምህርት አፈጻጸምና ስለ 12ኛ ክፍል ብሔራዊ ፈተና ዝግጅት ውይይት ስለሚደረግ ሁሉም ወላጆች እንድትገኙ እናሳስባለን።",
-                    contentEn: "All parents and guardians are invited to attend the general meeting this Sunday at 8:30 AM in the school hall to review Semester 1 academic performance and Grade 12 national exam preparation.",
+                    contentEn: "All parents and guardians are invited to attend the general meeting this Sunday at 8:30 AM in the school hall.",
                     date: "2026-11-18",
                     createdAt: Date.now() - 200000
-                },
-                {
-                    id: "not_3",
-                    title: "የ8ኛ እና 12ኛ ክፍል የማጠናከሪያ ትምህርት ፕሮግራም",
-                    titleEn: "Grade 8 & 12 National Exam Tutorial Program",
-                    category: "urgent",
-                    content: "ለ8ኛ እና 12ኛ ክፍል ተማሪዎች የተዘጋጀው ቅዳሜና ከሰዓት በኋላ የማጠናከሪያ (Tutorial) ትምህርት ከመጪው ሰኞ ጀምሮ ይቀጥላል። የመለማመጃ ዎርክሽቶችን ከ'ግብዓቶች' ገጽ ማውረድ ትችላላችሁ።",
-                    contentEn: "Special tutorial classes for Grade 8 and Grade 12 national exam candidates continue starting next Monday. Students can download past exam papers and worksheets from the Resources section.",
-                    date: "2026-11-12",
-                    createdAt: Date.now() - 300000
                 }
             ];
 
@@ -804,21 +839,9 @@
                 { id: "res_1", grade: 12, title: "የ12ኛ ክፍል የሒሳብ ብሔራዊ ፈተና ስብስብ (2014–2018)", subject: "Mathematics", type: "exam",
                   description: "ያለፉ 5 ዓመታት የ12ኛ ክፍል ዩኒቨርሲቲ መግቢያ የሒሳብ ጥያቄዎች ከመልሶቻቸው ጋር።",
                   fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade12_Math_National_Exams.pdf", isImage: false, createdAt: Date.now() - 10000 },
-                { id: "res_2", grade: 12, title: "Grade 12 Physics Unit 1–3 Formula Summary Sheet", subject: "Physics", type: "photo",
-                  description: "Mechanics, Thermodynamics & Electromagnetism key formulas worksheet image.",
-                  fileUrl: "https://placehold.co/900x600/1e3a8a/ffffff?text=Grade+12+Physics+Formula+Worksheet", fileName: "Physics_Formulas.png", isImage: true, createdAt: Date.now() - 20000 },
-                { id: "res_3", grade: 11, title: "Grade 11 Chemistry Textbook (New Curriculum PDF)", subject: "Chemistry", type: "textbook",
+                { id: "res_2", grade: 11, title: "Grade 11 Chemistry Textbook (New Curriculum PDF)", subject: "Chemistry", type: "textbook",
                   description: "የ11ኛ ክፍል አዲሱ ሥርዓተ ትምህርት የኬሚስትሪ መማሪያ መጽሐፍ።",
-                  fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade11_Chemistry_Textbook.pdf", isImage: false, createdAt: Date.now() - 30000 },
-                { id: "res_4", grade: 10, title: "Grade 10 Biology Cell Division & Genetics Worksheet", subject: "Biology", type: "worksheet",
-                  description: "40 practice review questions with diagrams for Grade 10 students.",
-                  fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade10_Biology_Worksheet.pdf", isImage: false, createdAt: Date.now() - 40000 },
-                { id: "res_5", grade: 9, title: "Grade 9 English Grammar & Reading Comprehension Guide", subject: "English", type: "textbook",
-                  description: "Comprehensive English grammar exercises and essays for Grade 9.",
-                  fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade9_English_Guide.pdf", isImage: false, createdAt: Date.now() - 50000 },
-                { id: "res_6", grade: 8, title: "የ8ኛ ክፍል ክልላዊ ፈተና መለማመጃ (ሒሳብ እና ሳይንስ)", subject: "General Science & Math", type: "exam",
-                  description: "ለ8ኛ ክፍል ክልላዊ ፈተና የሚያዘጋጁ የተመረጡ ጥያቄዎችና ማብራሪያዎች።",
-                  fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade8_Regional_Exam_Prep.pdf", isImage: false, createdAt: Date.now() - 60000 }
+                  fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "Grade11_Chemistry_Textbook.pdf", isImage: false, createdAt: Date.now() - 30000 }
             ];
 
             const gallery = [
@@ -827,10 +850,7 @@
                   imageUrl: "https://placehold.co/800x520/1e3a8a/fbbf24?text=Motta+Secondary+Award+Ceremony", createdAt: Date.now() - 10000 },
                 { id: "gal_2", title: "የሳይንስና ፈጠራ ክበብ አውደ ርዕይ (Science & Innovation Club Fair)", date: "2026-10-12",
                   description: "የ11ኛ እና 12ኛ ክፍል ተማሪዎች በፊዚክስ እና ኬሚስትሪ ላቦራቶሪ የሠሯቸውን የፈጠራ ውጤቶች ለትምህርት ቤቱ ማኅበረሰብ አቅርበዋል።",
-                  imageUrl: "https://placehold.co/800x520/059669/ffffff?text=Science+%26+Innovation+Fair", createdAt: Date.now() - 20000 },
-                { id: "gal_3", title: "የአረንጓዴ አሻራ ችግኝ ተከላ መርሐ-ግብር (Green Campus Campaign)", date: "2026-09-28",
-                  description: "መምህራን፣ ተማሪዎች እና የድጋፍ ሰጪ ሰራተኞች በጋራ በትምህርት ቤቱ ቅጥር ግቢ ከ500 በላይ ችግኞችን ተክለዋል።",
-                  imageUrl: "https://placehold.co/800x520/b45309/ffffff?text=Green+Campus+Initiative", createdAt: Date.now() - 30000 }
+                  imageUrl: "https://placehold.co/800x520/059669/ffffff?text=Science+%26+Innovation+Fair", createdAt: Date.now() - 20000 }
             ];
 
             const messages = [
@@ -839,7 +859,7 @@
                   read: false, createdAt: Date.now() - 50000 }
             ];
 
-            return { students, staff, notices, resources, gallery, messages };
+            return { students, staff, teachers, timetables, notices, resources, gallery, messages };
         }
 
         function loadLocalState() {
@@ -849,6 +869,8 @@
                     const parsed = JSON.parse(raw);
                     state.students = parsed.students || [];
                     state.staff = parsed.staff || [];
+                    state.teachers = parsed.teachers || [];
+                    state.timetables = parsed.timetables || [];
                     state.notices = parsed.notices || [];
                     state.resources = parsed.resources || [];
                     state.gallery = parsed.gallery || [];
@@ -864,6 +886,8 @@
             const seed = getSeedData();
             state.students = seed.students;
             state.staff = seed.staff;
+            state.teachers = seed.teachers;
+            state.timetables = seed.timetables;
             state.notices = seed.notices;
             state.resources = seed.resources;
             state.gallery = seed.gallery;
@@ -877,6 +901,8 @@
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
                     students: state.students,
                     staff: state.staff,
+                    teachers: state.teachers,
+                    timetables: state.timetables,
                     notices: state.notices,
                     resources: state.resources,
                     gallery: state.gallery,
@@ -899,17 +925,16 @@
             return doc(db, 'artifacts', appId, 'public', 'data', name, id);
         }
 
-   async function initFirebaseOrLocal() {
-       // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyDDMzgWQPoY6UM7wSHTLeYZcDqKP40Tx9M",
-  authDomain: "motta-school.firebaseapp.com",
-  projectId: "motta-school",
-  storageBucket: "motta-school.firebasestorage.app",
-  messagingSenderId: "13665901507",
-  appId: "1:13665901507:web:aa6fd83dd6e4550a357b76",
-  measurementId: "G-HVXCMGNZC0"
-};
+        async function initFirebaseOrLocal() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyDDMzgWQPoY6UM7wSHTLeYZcDqKP40Tx9M",
+                authDomain: "motta-school.firebaseapp.com",
+                projectId: "motta-school",
+                storageBucket: "motta-school.firebasestorage.app",
+                messagingSenderId: "13665901507",
+                appId: "1:13665901507:web:aa6fd83dd6e4550a357b76",
+                measurementId: "G-HVXCMGNZC0"
+            };
 
             try {
                 const app = initializeApp(firebaseConfig);
@@ -946,6 +971,8 @@ const firebaseConfig = {
             ops.push(setDoc(pubDoc('config', 'publishSettings'), state.publishSettings));
             seed.students.forEach(s => ops.push(setDoc(pubDoc('students', s.id), s)));
             seed.staff.forEach(s => ops.push(setDoc(pubDoc('staff', s.id), s)));
+            seed.teachers.forEach(tc => ops.push(setDoc(pubDoc('teachers', tc.id), tc)));
+            seed.timetables.forEach(tt => ops.push(setDoc(pubDoc('timetables', tt.id), tt)));
             seed.notices.forEach(n => ops.push(setDoc(pubDoc('notices', n.id), n)));
             seed.resources.forEach(r => ops.push(setDoc(pubDoc('resources', r.id), r)));
             seed.gallery.forEach(g => ops.push(setDoc(pubDoc('gallery', g.id), g)));
@@ -955,7 +982,6 @@ const firebaseConfig = {
 
         function attachRealtimeListeners() {
             if (!currentUser) return;
-
             const onErr = (name) => (err) => console.error(`Snapshot error (${name}):`, err);
 
             onSnapshot(pubCol('students'), (snap) => {
@@ -967,6 +993,11 @@ const firebaseConfig = {
                 state.staff = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderCurrentView();
             }, onErr('staff'));
+
+            onSnapshot(pubCol('timetables'), (snap) => {
+                state.timetables = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCurrentView();
+            }, onErr('timetables'));
 
             onSnapshot(pubCol('notices'), (snap) => {
                 state.notices = snap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -991,6 +1022,7 @@ const firebaseConfig = {
                     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 renderCurrentView();
             }, onErr('messages'));
+
             onSnapshot(pubCol('teachers'), (snap) => {
                 state.teachers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderCurrentView();
@@ -1026,6 +1058,7 @@ const firebaseConfig = {
                     };
                 }
             }, onErr('adminAccounts'));
+
             onSnapshot(pubDoc('settings', 'aboutPage'), (snap) => {
                 if (snap.exists()) {
                     state.aboutPage = snap.data();
@@ -1033,6 +1066,7 @@ const firebaseConfig = {
                     if (state.route === 'about') renderCurrentView();
                 }
             }, onErr('aboutPage'));
+
             onSnapshot(pubCol('activityLogs'), (snap) => {
                 state.activityLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -1176,7 +1210,6 @@ const firebaseConfig = {
             modal.classList.remove('flex');
         };
 
-        // Compress uploaded images via Canvas (mime lets logos stay PNG with transparency)
         function compressImageFile(file, maxWidth = 820, quality = 0.72, mime = 'image/jpeg') {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -1261,6 +1294,7 @@ const firebaseConfig = {
                 { id: 'home', label: t('nav_home') },
                 { id: 'about', label: t('nav_about') },
                 { id: 'staff', label: t('nav_staff') },
+                { id: 'timetable', label: t('nav_timetable') },
                 { id: 'notices', label: t('nav_notices') },
                 { id: 'resources', label: t('nav_resources') },
                 { id: 'gallery', label: t('nav_gallery') },
@@ -1268,7 +1302,7 @@ const firebaseConfig = {
             ];
 
             document.getElementById('desktop-nav').innerHTML = navItems.map(item => `
-                <button onclick="navigateTo('${item.id}')" class="px-3 py-2 rounded-xl transition ${state.route === item.id ? 'bg-royal-50 text-royal-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-royal-900'}">
+                <button onclick="navigateTo('${item.id}')" class="px-2.5 py-2 rounded-xl transition ${state.route === item.id ? 'bg-royal-50 text-royal-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-royal-900'}">
                     ${escapeHtml(item.label)}
                 </button>
             `).join('');
@@ -1329,6 +1363,7 @@ const firebaseConfig = {
                 case 'home': main.innerHTML = renderHomeView(); break;
                 case 'about': main.innerHTML = renderAboutView(); break;
                 case 'staff': main.innerHTML = renderStaffView(); break;
+                case 'timetable': main.innerHTML = renderTimetableView(); break;
                 case 'notices': main.innerHTML = renderNoticesView(); break;
                 case 'resources': main.innerHTML = renderResourcesView(); break;
                 case 'gallery': main.innerHTML = renderGalleryView(); break;
@@ -1478,29 +1513,27 @@ const firebaseConfig = {
             </div>`;
         }
 
-function getAboutPageData() {
+        function getAboutPageData() {
             const defaultDepts = [
-                { id: 'd1', title: '9ኛ ክፍል', sub: 'Grade 9' },
-                { id: 'd2', title: '10ኛ ክፍል', sub: 'Grade 10' },
-                { id: 'd3', title: '11ኛ ክፍል', sub: 'Grade 11' },
-                { id: 'd4', title: '12ኛ ክፍል', sub: 'Grade 12' }
+                { id: 'd1', title: '9ኛ ክፍል', sub: 'Grade 9 (General)' },
+                { id: 'd2', title: '10ኛ ክፍል', sub: 'Grade 10 (General)' },
+                { id: 'd3', title: '11ኛ ክፍል', sub: 'Natural & Social Science' },
+                { id: 'd4', title: '12ኛ ክፍል', sub: 'Natural & Social Science' }
             ];
             let saved = state.aboutPage || null;
             if (!saved) {
-                try {
-                    saved = JSON.parse(localStorage.getItem('motta_about_page_v1') || 'null');
-                } catch (e) {}
+                try { saved = JSON.parse(localStorage.getItem('motta_about_page_v1') || 'null'); } catch (e) {}
             }
             if (saved && Array.isArray(saved.cards)) {
                 if (!Array.isArray(saved.departments)) saved.departments = defaultDepts;
-                if (!saved.deptHeading) saved.deptHeading = 'የትምህርት ክፍሎቻችን (Academic Departments)';
+                if (!saved.deptHeading) saved.deptHeading = 'የትምህርት እርከኖቻችን (Grade Levels)';
                 return saved;
             }
             return {
                 title: t('about_title'),
                 subtitle: t('about_subtitle'),
                 desc: t('footer_desc'),
-                deptHeading: 'የትምህርት ክፍሎቻችን (Academic Departments)',
+                deptHeading: 'የትምህርት እርከኖቻችን (Grade Levels)',
                 cards: [
                     { id: 'c1', icon: '🎯', title: t('vision_title'), desc: t('vision_text') },
                     { id: 'c2', icon: '🚀', title: t('mission_title'), desc: t('mission_text') },
@@ -1532,11 +1565,11 @@ function getAboutPageData() {
         };
 
         window.addAboutCard = () => {
-            const title = prompt('የአዲሱ ካርድ ርዕስ (ለምሳሌ: ታሪካችን / ዓላማችን):');
+            const title = prompt('የአዲሱ ካርድ ርዕስ:');
             if (!title || !title.trim()) return;
             const desc = prompt('ዝርዝር መግለጫ:');
             if (desc === null) return;
-            const icon = prompt('አይከን (Emoji - ለምሳሌ 📌, 🏆, 📚):', '📌') || '📌';
+            const icon = prompt('አይከን (Emoji):', '📌') || '📌';
             const data = getAboutPageData();
             data.cards.push({ id: 'c_' + Date.now(), icon: icon.trim(), title: title.trim(), desc: desc.trim() });
             saveAboutPageData(data);
@@ -1568,42 +1601,15 @@ function getAboutPageData() {
             showToast('ካርዱ ጠፍቷል!', 'info');
         };
 
-        window.addAboutDept = () => {
-            const title = prompt('የትምህርት ክፍሉ ስም (ለምሳሌ: Natural Science / 9ኛ ክፍል):');
-            if (!title || !title.trim()) return;
-            const sub = prompt('ንዑስ መግለጫ (ለምሳሌ: Grade 11–12 / Physics, Biology...):', '');
-            if (sub === null) return;
-            const data = getAboutPageData();
-            data.departments.push({ id: 'd_' + Date.now(), title: title.trim(), sub: sub.trim() });
-            saveAboutPageData(data);
-            showToast('አዲስ የትምህርት ክፍል ተጨምሯል!', 'success');
-        };
-
-        window.editAboutDept = (id) => {
-            const data = getAboutPageData();
-            const dept = data.departments.find(d => d.id === id);
-            if (!dept) return;
-            const title = prompt('የትምህርት ክፍሉን ስም አስተካክል:', dept.title);
-            if (title === null) return;
-            const sub = prompt('ንዑስ መግለጫ አስተካክል:', dept.sub);
-            if (sub === null) return;
-            dept.title = title.trim() || dept.title;
-            dept.sub = sub.trim();
-            saveAboutPageData(data);
-            showToast('የትምህርት ክፍሉ ተስተካክሏል!', 'success');
-        };
-
-        window.deleteAboutDept = (id) => {
-            if (!confirm('ይህን የትምህርት ክፍል ማጥፋት ይፈልጋሉ?')) return;
-            const data = getAboutPageData();
-            data.departments = data.departments.filter(d => d.id !== id);
-            saveAboutPageData(data);
-            showToast('የትምህርት ክፍሉ ጠፍቷል!', 'info');
-        };
-
         function renderAboutView() {
             const data = getAboutPageData();
             const isAdmin = Boolean(state.adminSession && state.adminSession.role !== 'teacher');
+            const clubs = [
+                { icon: '🔬', name: 'የሳይንስና ፈጠራ ክበብ (Science & Innovation Club)', desc: 'ተማሪዎች በፊዚክስ፣ ኬሚስትሪ እና ቴክኖሎጂ የፈጠራ ሥራዎችን የሚያቀርቡበት ክበብ።' },
+                { icon: '🎙️', name: 'የሚኒ-ሚዲያ እና ሥነ-ጽሑፍ ክበብ (Mini-Media & Literature)', desc: 'የትምህርት ቤቱን መረጃዎች፣ ግጥሞችና የንባብ ባህል የሚያበረታታ ክበብ።' },
+                { icon: '🌱', name: 'የአካባቢ ጥበቃ እና አረንጓዴ አሻራ ክበብ (Environmental Club)', desc: 'የትምህርት ቤቱን ግቢ ጽዳትና ችግኝ ተከላ የሚመራ ክበብ።' },
+                { icon: '⚖️', name: 'የሴቶች እና ሥነ-ምግባር ክበብ (Girls & Ethics Club)', desc: 'የሴት ተማሪዎችን የትምህርት ተሳትፎና መልካም ሥነ-ምግባር የሚደግፍ ክበብ።' }
+            ];
 
             return `
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -1613,7 +1619,6 @@ function getAboutPageData() {
                     <div class="flex flex-wrap gap-2">
                         <button onclick="editAboutHeader()" class="bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">✏️ መግቢያ አስተካክል</button>
                         <button onclick="addAboutCard()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">➕ አዲስ ካርድ ጨምር</button>
-                        <button onclick="addAboutDept()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">➕ ትምህርት ክፍል ጨምር</button>
                     </div>
                 </div>
                 ` : ''}
@@ -1647,25 +1652,152 @@ function getAboutPageData() {
                     `).join('')}
                 </div>
 
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-xl font-extrabold text-royal-900 border-l-4 border-gold-500 pl-3">${escapeHtml(data.deptHeading)}</h2>
-                </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <h2 class="text-xl font-extrabold text-royal-900 border-l-4 border-gold-500 pl-3 mb-4">${escapeHtml(data.deptHeading)}</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
                     ${data.departments.map(dept => `
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-center relative">
-                        ${isAdmin ? `
-                        <div class="flex justify-end gap-1 mb-2">
-                            <button onclick="editAboutDept('${escapeHtml(dept.id)}')" title="አስተካክል" class="px-2 py-0.5 rounded bg-slate-100 text-xs">✏️</button>
-                            <button onclick="deleteAboutDept('${escapeHtml(dept.id)}')" title="አጥፋ" class="px-2 py-0.5 rounded bg-red-50 text-xs">🗑️</button>
-                        </div>
-                        ` : ''}
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-center">
                         <div class="text-xl font-black text-royal-900">${escapeHtml(dept.title)}</div>
                         <div class="text-xs text-slate-500 mt-1">${escapeHtml(dept.sub)}</div>
                     </div>
                     `).join('')}
                 </div>
+
+                <h2 class="text-xl font-extrabold text-royal-900 border-l-4 border-emerald-600 pl-3 mb-4">🏅 የትምህርት ቤቱ ክበባት (Student Clubs)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${clubs.map(c => `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-start gap-4">
+                        <div class="text-3xl shrink-0">${c.icon}</div>
+                        <div>
+                            <h3 class="font-extrabold text-royal-900 text-sm sm:text-base">${escapeHtml(c.name)}</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1">${escapeHtml(c.desc)}</p>
+                        </div>
+                    </div>
+                    `).join('')}
+                </div>
             </div>`;
         }
+
+        // --- NEW: TIMETABLE VIEW (CLASS & EXAM SCHEDULE) ---
+        function renderTimetableView() {
+            const g = Number(state.timetableFilter.grade || 12);
+            const sec = String(state.timetableFilter.section || 'A').toUpperCase();
+            const isAdmin = Boolean(state.adminSession && state.adminSession.role !== 'teacher');
+            const tt = state.timetables.find(x => Number(x.grade) === g && String(x.section).toUpperCase() === sec);
+            const days = [
+                { key: 'Monday', label: 'ሰኞ (Monday)' },
+                { key: 'Tuesday', label: 'ማክሰኞ (Tuesday)' },
+                { key: 'Wednesday', label: 'ረቡዕ (Wednesday)' },
+                { key: 'Thursday', label: 'ሐሙስ (Thursday)' },
+                { key: 'Friday', label: 'ዓርብ (Friday)' }
+            ];
+
+            return `
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-royal-900">🗓️ የክፍል እና የፈተና ጊዜ ሰሌዳ (Timetable)</h1>
+                        <p class="text-slate-600 text-sm mt-1">የየክፍሉ ሳምንታዊ የትምህርት ክፍለ ጊዜያት እና የፈተና ማሳሰቢያ</p>
+                    </div>
+                    ${isAdmin ? `
+                    <button onclick="openTimetableEditModal(${g}, '${sec}')" class="bg-royal-900 hover:bg-royal-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm">
+                        ✏️ የ${g}-${sec} ፕሮግራም አስተካክል
+                    </button>` : ''}
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-6 flex flex-wrap items-center gap-3">
+                    <span class="text-xs font-bold text-slate-600">ክፍል ይምረጡ፡</span>
+                    ${GRADES_LIST.map(gr => `
+                        <button onclick="state.timetableFilter.grade=${gr}; renderCurrentView();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${g === gr ? 'bg-royal-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            ${escapeHtml(formatGrade(gr))}
+                        </button>
+                    `).join('')}
+                    <select onchange="state.timetableFilter.section=this.value; renderCurrentView();" class="ml-auto px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                        ${['A','B','C','D','E','F'].map(s => `<option value="${s}" ${sec===s?'selected':''}>Section ${s}</option>`).join('')}
+                    </select>
+                </div>
+
+                ${tt ? `
+                    ${tt.examNote ? `
+                    <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold flex items-center gap-2.5">
+                        <span>📌</span><span>${escapeHtml(tt.examNote)}</span>
+                    </div>` : ''}
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <table class="w-full text-xs sm:text-sm text-left">
+                            <thead class="bg-royal-900 text-white">
+                                <tr>
+                                    <th class="py-3.5 px-4">ቀን (Day)</th>
+                                    <th class="py-3.5 px-3 text-center">1ኛ ክፍለ ጊዜ</th>
+                                    <th class="py-3.5 px-3 text-center">2ኛ ክፍለ ጊዜ</th>
+                                    <th class="py-3.5 px-3 text-center">3ኛ ክፍለ ጊዜ</th>
+                                    <th class="py-3.5 px-3 text-center">4ኛ ክፍለ ጊዜ</th>
+                                    <th class="py-3.5 px-3 text-center">5ኛ ክፍለ ጊዜ</th>
+                                    <th class="py-3.5 px-3 text-center">6ኛ ክፍለ ጊዜ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${days.map(d => {
+                                    const periods = (tt.schedule && tt.schedule[d.key]) || ['-','-','-','-','-','-'];
+                                    return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-3.5 px-4 font-extrabold text-royal-900 whitespace-nowrap">${escapeHtml(d.label)}</td>
+                                        ${[0,1,2,3,4,5].map(i => `<td class="py-3.5 px-3 text-center font-semibold text-slate-700">${escapeHtml(periods[i] || '-')}</td>`).join('')}
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+                        <p class="text-slate-500 text-sm">ለ${g}ኛ ክፍል ሴክሽን ${sec} ገና ፕሮግራም አልተመዘገበም።</p>
+                        ${isAdmin ? `<button onclick="openTimetableEditModal(${g}, '${sec}')" class="mt-4 bg-royal-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl">➕ አዲስ ፕሮግራም አስገባ</button>` : ''}
+                    </div>
+                `}
+            </div>`;
+        }
+
+        window.openTimetableEditModal = (grade, section) => {
+            const existing = state.timetables.find(x => Number(x.grade) === Number(grade) && String(x.section).toUpperCase() === section);
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            openAdminModal(`የ${grade}-${section} ሳምንታዊ ፕሮግራም`, `
+                <form onsubmit="saveTimetableForm(event, ${grade}, '${section}')" class="space-y-4 text-sm">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">የፈተና / ልዩ ማሳሰቢያ (Exam Notice)</label>
+                        <input name="examNote" value="${escapeHtml(existing?.examNote || '')}" placeholder="ለምሳሌ፡ የማጠቃለያ ፈተና ከሰኞ ይጀምራል..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                    ${days.map(d => {
+                        const row = (existing?.schedule?.[d] || []).join(', ');
+                        return `
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${d} (6 ክፍለ ጊዜያትን በኮማ "," ለይተው ይጻፉ)</label>
+                            <input name="day_${d}" value="${escapeHtml(row)}" placeholder="Math, Physics, English, Chemistry, Biology, ICT" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                        </div>`;
+                    }).join('')}
+                    <div class="flex justify-end gap-2 pt-3">
+                        <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border font-bold text-xs">ሰርዝ</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-royal-900 text-white font-bold text-xs">አስቀምጥ</button>
+                    </div>
+                </form>
+            `);
+        };
+
+        window.saveTimetableForm = async (e, grade, section) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const schedule = {};
+            ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach(d => {
+                schedule[d] = String(fd.get('day_' + d) || '').split(',').map(x => x.trim()).filter(Boolean);
+            });
+            const docId = `tt_${grade}_${section}`;
+            await dbSave('timetables', docId, {
+                id: docId,
+                grade: Number(grade),
+                section,
+                examNote: fd.get('examNote').trim(),
+                schedule
+            });
+            closeAdminModal();
+            showToast(t('saved_success'), 'success');
+        };
 
         function renderStaffView() {
             const q = state.staffFilter.search.trim().toLowerCase();
@@ -2015,17 +2147,18 @@ function getAboutPageData() {
             showToast(t('msg_sent_success'), 'success');
         };
 
-        // 9. STUDENT RESULT PORTAL
+        // 9. STUDENT RESULT PORTAL (WITH CONDUCT, ATTENDANCE, STREAM SUBJECTS & PIN CHANGE)
         function renderResultsView() {
             const lk = state.resultLookup;
 
             if (lk.student && !lk.locked) {
-             const s = lk.student;
+                const s = lk.student;
                 const computedRank = (s.rank && s.totalPeers)
                     ? { rank: s.rank, totalPeers: s.totalPeers }
                     : computeStudentRank(s);
                 const rank = computedRank.rank;
                 const totalPeers = computedRank.totalPeers;
+                const studentSubjects = getSubjectsForStudent(s.grade, s.stream);
                 const statusVal = String(s.status || (s.average >= 50 ? 'PROMOTED' : 'DETAINED')).toUpperCase();
                 const isPromoted = statusVal === 'PROMOTED' || statusVal === 'PASS';
                 const isIncomplete = statusVal === 'INCOMPLETE';
@@ -2037,10 +2170,11 @@ function getAboutPageData() {
                     : (isIncomplete ? 'text-amber-800' : 'text-red-800');
                 const statusValCls = isPromoted
                     ? 'text-emerald-700'
-                    : (isIncomplete ? 'text-amber-700' : 'text-red-700');
+                    : (isIncomplete ? 'text-red-700' : 'text-red-700');
                 const statusDisplay = isPromoted
                     ? '✅ PROMOTED (አልፏል)'
                     : (isIncomplete ? '⚠️ INCOMPLETE (ያልተሟላ)' : '❌ DETAINED (አላለፈም)');
+                const streamLabel = Number(s.grade) <= 10 ? 'General (9-10)' : (s.stream === 'social' ? 'Social Science' : 'Natural Science');
 
                 return `
                 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -2048,9 +2182,14 @@ function getAboutPageData() {
                         <button onclick="resetResultLookup()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition">
                             ← ${escapeHtml(t('btn_check_another'))}
                         </button>
-                        <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-royal-900 hover:bg-royal-800 text-white font-bold text-sm shadow-md transition">
-                            🖨️ ${escapeHtml(t('btn_print_pdf'))}
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openStudentPinModal('${escapeHtml(s.username)}')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-royal-950 font-bold text-sm shadow-sm transition">
+                                🔑 ሚስጥር ኮድ ቀይር (Change PIN)
+                            </button>
+                            <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-royal-900 hover:bg-royal-800 text-white font-bold text-sm shadow-md transition">
+                                🖨️ ${escapeHtml(t('btn_print_pdf'))}
+                            </button>
+                        </div>
                     </div>
 
                     <div id="printable-report-card" class="bg-white rounded-3xl shadow-xl border-2 border-royal-900 p-6 sm:p-10">
@@ -2068,21 +2207,30 @@ function getAboutPageData() {
                             <div class="text-xs sm:text-right font-semibold text-slate-600">
                                 <div>${escapeHtml(t('stat_year'))}: <span class="text-slate-900 font-bold">${escapeHtml(state.schoolSettings.academicYear)}</span></div>
                                 <div class="mt-1">${escapeHtml(t('lbl_semester'))}: <span class="text-royal-900 font-bold">${escapeHtml(s.semester === 1 ? t('sem_1') : (s.semester === 2 ? t('sem_2') : String(s.semester)))}</span></div>
+                                <div class="mt-1">ዘርፍ (Stream): <span class="text-emerald-700 font-bold">${escapeHtml(streamLabel)}</span></div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-6 text-sm">
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-6 text-sm">
                             <div class="col-span-2">
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">${escapeHtml(t('lbl_full_name'))}</div>
                                 <div class="font-extrabold text-slate-900 text-base">${escapeHtml(s.fullName)}</div>
                             </div>
                             <div>
-                                <div class="text-[11px] font-bold text-slate-500 uppercase">${escapeHtml(t('lbl_username'))}</div>
-                                <div class="font-bold text-royal-800">${escapeHtml(s.username)}</div>
-                            </div>
-                            <div>
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">${escapeHtml(t('lbl_grade'))} / ${escapeHtml(t('lbl_section'))}</div>
                                 <div class="font-extrabold text-slate-900">${escapeHtml(formatGrade(s.grade))} — ${escapeHtml(s.section)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">ሥነ-ምግባር (Conduct)</div>
+                                <div class="font-extrabold text-emerald-700">${escapeHtml(s.conduct || 'A')}</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">የቀረበት ቀን (Absent)</div>
+                                <div class="font-extrabold text-slate-900">${Number(s.absentDays || 0)} ቀን</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">${escapeHtml(t('lbl_username'))}</div>
+                                <div class="font-bold text-royal-800">${escapeHtml(s.username)}</div>
                             </div>
                         </div>
 
@@ -2097,7 +2245,7 @@ function getAboutPageData() {
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-200">
-                                    ${SUBJECT_KEYS.map((key, idx) => {
+                                    ${studentSubjects.map((key, idx) => {
                                         const score = Number((s.scores && s.scores[key]) || 0);
                                         return `
                                         <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}">
@@ -2114,7 +2262,7 @@ function getAboutPageData() {
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
                             <div class="bg-royal-50 border border-royal-100 rounded-2xl p-4 text-center">
                                 <div class="text-xs font-bold text-royal-800">${escapeHtml(t('lbl_total'))}</div>
-                                <div class="text-2xl font-extrabold text-royal-950 mt-1">${s.total} <span class="text-xs font-semibold text-slate-500">/ ${SUBJECT_KEYS.length * 100}</span></div>
+                                <div class="text-2xl font-extrabold text-royal-950 mt-1">${s.total} <span class="text-xs font-semibold text-slate-500">/ ${studentSubjects.length * 100}</span></div>
                             </div>
                             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center">
                                 <div class="text-xs font-bold text-amber-800">${escapeHtml(t('lbl_average'))}</div>
@@ -2124,10 +2272,10 @@ function getAboutPageData() {
                                 <div class="text-xs font-bold text-purple-800">${escapeHtml(t('lbl_rank'))}</div>
                                 <div class="text-2xl font-extrabold text-purple-900 mt-1">${rank} <span class="text-xs font-semibold text-slate-500">/ ${totalPeers}</span></div>
                             </div>
-<div class="${statusBoxCls} border rounded-2xl p-4 text-center">
-                                    <div class="text-xs font-bold ${statusLabelCls}">${escapeHtml(t('lbl_status'))}</div>
-                                    <div class="text-sm sm:text-base font-extrabold ${statusValCls} mt-1.5">${statusDisplay}</div>
-                                </div>
+                            <div class="${statusBoxCls} border rounded-2xl p-4 text-center">
+                                <div class="text-xs font-bold ${statusLabelCls}">${escapeHtml(t('lbl_status'))}</div>
+                                <div class="text-sm sm:text-base font-extrabold ${statusValCls} mt-1.5">${statusDisplay}</div>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 border-t border-slate-200 text-xs text-slate-600">
@@ -2174,7 +2322,7 @@ function getAboutPageData() {
                         <form onsubmit="handleStudentResultLogin(event)" class="space-y-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">${escapeHtml(t('lbl_username'))}</label>
-                                <input name="username" required autocomplete="off" placeholder="e.g. abebe11" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-royal-600" />
+                                <input name="username" required autocomplete="off" placeholder="e.g. tigist12" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-royal-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1.5">${escapeHtml(t('lbl_secret_code'))}</label>
@@ -2197,20 +2345,61 @@ function getAboutPageData() {
                             <summary class="font-bold text-royal-800 cursor-pointer select-none">💡 ${escapeHtml(t('demo_hint_title'))}</summary>
                             <div class="mt-3 space-y-2 border-t border-slate-200 pt-2.5">
                                 <div class="flex items-center justify-between">
-                                    <span><b>12ኛ ክፍል (Sem 1 ✓ Published):</b> <code>tigist12</code> / <code>3344</code></span>
+                                    <span><b>12ኛ Natural (Published):</b> <code>tigist12</code> / <code>3344</code></span>
                                     <button type="button" onclick="quickFillStudent('tigist12','3344',1)" class="text-royal-700 font-bold underline">Use</button>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <span><b>11ኛ ክፍል (Sem 1 ✓ Published):</b> <code>abebe11</code> / <code>1122</code></span>
+                                    <span><b>12ኛ Social (Published):</b> <code>selam12</code> / <code>5566</code></span>
+                                    <button type="button" onclick="quickFillStudent('selam12','5566',1)" class="text-royal-700 font-bold underline">Use</button>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span><b>11ኛ Natural (Published):</b> <code>abebe11</code> / <code>1122</code></span>
                                     <button type="button" onclick="quickFillStudent('abebe11','1122',1)" class="text-royal-700 font-bold underline">Use</button>
                                 </div>
-  
                             </div>
                         </details>
                     </div>
                 </div>
             </div>`;
         }
+
+        window.openStudentPinModal = (username) => {
+            openAdminModal('🔑 ሚስጥር ኮድ መቀየሪያ (Change Secret PIN)', `
+                <form onsubmit="saveStudentNewPin(event, '${escapeHtml(username)}')" class="space-y-4 text-sm">
+                    <p class="text-xs text-slate-600">ሌላ ሰው የእርስዎን ውጤት እንዳያይ የራስዎን አዲስ ሚስጥር ኮድ (ቢያንስ 4 ቁጥር/ፊደል) ያስገቡ።</p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">የአሁኑ ሚስጥር ኮድ *</label>
+                        <input name="oldPin" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">አዲስ ሚስጥር ኮድ *</label>
+                        <input name="newPin" type="password" minlength="4" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border font-bold text-xs">ሰርዝ</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">ኮዱን ቀይር</button>
+                    </div>
+                </form>
+            `);
+        };
+
+        window.saveStudentNewPin = async (e, username) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const oldPin = fd.get('oldPin').trim();
+            const newPin = fd.get('newPin').trim();
+            const records = state.students.filter(x => String(x.username).toLowerCase() === username.toLowerCase());
+            if (!records.length || String(records[0].secretCode) !== oldPin) {
+                showToast('የአሁኑ ሚስጥር ኮድ የተሳሳተ ነው!', 'error');
+                return;
+            }
+            for (const r of records) {
+                await dbSave('students', r.id, { ...r, secretCode: newPin, updatedAt: Date.now() });
+            }
+            if (state.resultLookup.student) state.resultLookup.student.secretCode = newPin;
+            closeAdminModal();
+            showToast('ሚስጥር ኮድዎ በተሳካ ሁኔታ ተቀይሯል!', 'success');
+        };
 
         window.quickFillStudent = (u, c, sem) => {
             const form = document.querySelector('#app-main form');
@@ -2225,7 +2414,7 @@ function getAboutPageData() {
             renderCurrentView();
         };
 
-     window.handleStudentResultLogin = (e) => {
+        window.handleStudentResultLogin = (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const username = String(fd.get('username') || '').trim().toLowerCase();
@@ -2234,7 +2423,6 @@ function getAboutPageData() {
 
             const isPublished = (g, s) => Boolean(state.publishSettings?.[String(g)]?.[String(s)]);
 
-            // --- ዓመታዊ አማካኝ (ANNUAL AVERAGE) ---
             if (semRaw === 'annual') {
                 const s1 = state.students.find(x => String(x.username).toLowerCase() === username && String(x.secretCode) === secretCode && Number(x.semester) === 1);
                 const s2 = state.students.find(x => String(x.username).toLowerCase() === username && String(x.secretCode) === secretCode && Number(x.semester) === 2);
@@ -2244,13 +2432,12 @@ function getAboutPageData() {
                     renderCurrentView();
                     return;
                 }
-               if (!isPublished(s1.grade, 'annual')) {
+                if (!isPublished(s1.grade, 'annual')) {
                     state.resultLookup = { student: null, locked: true, lockedGrade: s1.grade, lockedSemester: '1 & 2', error: '' };
                     renderCurrentView();
                     return;
                 }
 
-                // የክፍሉን ተማሪዎች በሙሉ ዓመታዊ አማካይ አስልቶ ደረጃ (Rank) ማውጣት
                 const classmates = [...new Set(
                     state.students
                         .filter(x => Number(x.grade) === Number(s1.grade) && String(x.section).toUpperCase() === String(s1.section).toUpperCase())
@@ -2261,15 +2448,16 @@ function getAboutPageData() {
                     const m1 = state.students.find(x => String(x.username).toLowerCase() === u && Number(x.semester) === 1);
                     const m2 = state.students.find(x => String(x.username).toLowerCase() === u && Number(x.semester) === 2);
                     if (!m1 || !m2) return null;
+                    const subs = getSubjectsForStudent(m1.grade, m1.stream);
                     const avgScores = {};
-                    for (const k of SUBJECT_KEYS) {
+                    for (const k of subs) {
                         const v1 = m1.scores?.[k];
                         const v2 = m2.scores?.[k];
                         if (v1 !== undefined && v1 !== '' && v2 !== undefined && v2 !== '') {
                             avgScores[k] = Number(((Number(v1) + Number(v2)) / 2).toFixed(1));
                         }
                     }
-                    const calc = calculateStudentPromotion(avgScores, m1.grade, m1.section);
+                    const calc = calculateStudentPromotion(avgScores, m1.grade, m1.section, m1.stream);
                     return { ...m1, semester: 'ዓመታዊ (Annual)', scores: avgScores, ...calc };
                 }).filter(Boolean).sort((a, b) => b.average - a.average);
 
@@ -2280,7 +2468,6 @@ function getAboutPageData() {
                 return;
             }
 
-            // --- 1ኛ ወይም 2ኛ ሴሚስተር ---
             const semester = Number(semRaw);
             const matchRaw = state.students.find(x =>
                 String(x.username).toLowerCase() === username &&
@@ -2298,12 +2485,11 @@ function getAboutPageData() {
                 return;
             }
 
-            // የሴሚስተሩን ደረጃ (Rank) እና አዲሱን ውሳኔ ማስላት
             const peers = state.students
                 .filter(x => Number(x.grade) === Number(matchRaw.grade) && String(x.section).toUpperCase() === String(matchRaw.section).toUpperCase() && Number(x.semester) === semester)
                 .sort((a, b) => Number(b.average || 0) - Number(a.average || 0));
             const rank = peers.findIndex(x => x.id === matchRaw.id) + 1;
-            const calc = calculateStudentPromotion(matchRaw.scores || {}, matchRaw.grade, matchRaw.section);
+            const calc = calculateStudentPromotion(matchRaw.scores || {}, matchRaw.grade, matchRaw.section, matchRaw.stream);
             const match = { ...matchRaw, ...calc, rank, totalPeers: peers.length };
 
             state.resultLookup = { student: match, locked: false, lockedGrade: null, lockedSemester: null, error: '' };
@@ -2313,19 +2499,24 @@ function getAboutPageData() {
         // 10. ADMIN DASHBOARD
         function renderAdminView() {
             if (!state.adminSession) {
+                const isTeacherLogin = state.loginPortal === 'teacher';
                 return `
                 <div class="max-w-md mx-auto px-4 sm:px-6 py-14 fade-in">
                     <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
                         <div class="bg-royal-950 p-7 text-white text-center">
                             <div class="w-16 h-16 mx-auto mb-3">${createSchoolEmblemSVG()}</div>
-                            <h1 class="text-xl font-extrabold">${escapeHtml(t('admin_login_title'))}</h1>
+                            <h1 class="text-xl font-extrabold">${isTeacherLogin ? '👨‍🏫 የመምህራን መግቢያ (Teacher Portal)' : escapeHtml(t('admin_login_title'))}</h1>
                             <p class="text-xs text-slate-300 mt-1">${escapeHtml(t('admin_login_sub'))}</p>
                         </div>
                         <div class="p-7">
+                            <div class="grid grid-cols-2 gap-2 mb-5 bg-slate-100 p-1 rounded-xl">
+                                <button type="button" onclick="state.loginPortal='admin'; renderCurrentView();" class="py-2 rounded-lg text-xs font-bold transition ${!isTeacherLogin ? 'bg-royal-900 text-white shadow' : 'text-slate-600'}">🏛️ አድሚን</button>
+                                <button type="button" onclick="state.loginPortal='teacher'; renderCurrentView();" class="py-2 rounded-lg text-xs font-bold transition ${isTeacherLogin ? 'bg-amber-500 text-royal-950 shadow' : 'text-slate-600'}">👨‍🏫 መምህር</button>
+                            </div>
                             <form onsubmit="handleAdminLogin(event)" class="space-y-4">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">${escapeHtml(t('lbl_username'))}</label>
-                                    <input name="username" required autocomplete="username" placeholder="principal" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-royal-600" />
+                                    <input name="username" required autocomplete="username" placeholder="${isTeacherLogin ? 'e.g. tamrat_math' : 'principal'}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-royal-600" />
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">${escapeHtml(t('lbl_password'))}</label>
@@ -2334,19 +2525,17 @@ function getAboutPageData() {
                                 <button type="submit" class="w-full bg-royal-900 hover:bg-royal-800 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-sm">
                                     🔐 ${escapeHtml(t('btn_login'))}
                                 </button>
-                                <button type="button" onclick="showPasswordHint(this.form)" class="w-full text-xs font-bold text-royal-800 hover:underline pt-1">
-                                    🔑 ${state.lang === 'am' ? 'ፓስወርድ ረሱ? (ፍንጭ አሳይ / Password Hint)' : 'Forgot Password? Show Hint'}
-                                </button>
+                                ${isTeacherLogin ? `
                                 <button type="button" onclick="requestPasswordReset(this.form)" class="w-full text-xs font-bold text-amber-700 hover:underline pt-1">
                                     📩 ${state.lang === 'am' ? 'ፓስወርድ ጠፋብኝ — ለአድሚን ጥያቄ ላክ' : 'Forgot Password — Notify Admin'}
-                                </button>
+                                </button>` : ''}
                             </form>
                         </div>
                     </div>
                 </div>`;
             }
 
-          const unreadCount = state.messages.filter(m => !m.read).length;
+            const unreadCount = state.messages.filter(m => !m.read).length;
             const pendingCount = state.submissions.filter(s => s.status === 'pending').length;
             const isTeacher = state.adminSession.role === 'teacher';
 
@@ -2354,6 +2543,7 @@ function getAboutPageData() {
                 { id: 'teacher_portal', label: state.lang === 'am' ? 'ውጤት መላኪያ' : 'Submit Results', icon: '📝' }
             ] : [
                 { id: 'approvals', label: state.lang === 'am' ? 'ውጤት ማጽደቂያ' : 'Approve Results', icon: '✅', badge: pendingCount },
+                { id: 'mastersheet', label: 'Master Sheet', icon: '📊' },
                 { id: 'teachers', label: state.lang === 'am' ? 'መምህራን (Excel)' : 'Teachers (Excel)', icon: '👩‍🏫' },
                 { id: 'publish', label: t('admin_tab_publish'), icon: '🔓' },
                 { id: 'students', label: t('admin_tab_students'), icon: '🎓' },
@@ -2369,6 +2559,7 @@ function getAboutPageData() {
             let tabContent = '';
             if (isTeacher) tabContent = renderTeacherPortalTab();
             else if (state.adminTab === 'approvals') tabContent = renderAdminApprovalsTab();
+            else if (state.adminTab === 'mastersheet') tabContent = renderAdminMasterSheetTab();
             else if (state.adminTab === 'teachers') tabContent = renderAdminTeachersTab();
             else if (state.adminTab === 'publish') tabContent = renderAdminPublishTab();
             else if (state.adminTab === 'students') tabContent = renderAdminStudentsTab();
@@ -2379,6 +2570,7 @@ function getAboutPageData() {
             else if (state.adminTab === 'inbox') tabContent = renderAdminInboxTab();
             else if (state.adminTab === 'settings') tabContent = renderAdminSettingsTab();
             else if (state.adminTab === 'activity') tabContent = renderAdminActivityTab();
+
             return `
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 fade-in">
                 <div class="bg-royal-950 text-white rounded-3xl p-5 sm:p-6 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
@@ -2409,7 +2601,110 @@ function getAboutPageData() {
                 </div>
             </div>`;
         }
-async function logActivity(action, details = '') {
+
+        // --- NEW: MASTER MARK SHEET (FULL CLASS ROSTER & RANKING PRINT/EXPORT) ---
+        function renderAdminMasterSheetTab() {
+            const mf = state.masterFilter;
+            const g = Number(mf.grade || 12);
+            const sec = String(mf.section || 'A').toUpperCase();
+            const sem = Number(mf.semester || 1);
+
+            const classStudents = state.students
+                .filter(s => Number(s.grade) === g && String(s.section).toUpperCase() === sec && Number(s.semester) === sem)
+                .sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+
+            const sampleStream = classStudents[0]?.stream || 'natural';
+            const subs = getSubjectsForStudent(g, sampleStream);
+
+            return `
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-royal-900">📊 የሙሉ ክፍል ውጤት ማጠቃለያ (Master Mark Sheet)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">የአንድን ክፍል የሁሉም ተማሪዎች ውጤትና ደረጃ (Rank) በአንድ ሠንጠረዥ ያትሙ ወይም ወደ Excel ያውርዱ።</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportMasterSheetExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl">📥 Excel አውርድ</button>
+                        <button onclick="window.print()" class="bg-royal-900 hover:bg-royal-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">🖨️ Print / PDF</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 mb-5 max-w-lg no-print">
+                    <select onchange="state.masterFilter.grade=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                        ${GRADES_LIST.map(gr => `<option value="${gr}" ${g===gr?'selected':''}>${escapeHtml(formatGrade(gr))}</option>`).join('')}
+                    </select>
+                    <select onchange="state.masterFilter.section=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                        ${['A','B','C','D','E','F'].map(s => `<option value="${s}" ${sec===s?'selected':''}>Section ${s}</option>`).join('')}
+                    </select>
+                    <select onchange="state.masterFilter.semester=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                        <option value="1" ${sem===1?'selected':''}>1ኛ ሴሚስተር</option>
+                        <option value="2" ${sem===2?'selected':''}>2ኛ ሴሚስተር</option>
+                    </select>
+                </div>
+
+                <div id="printable-master-sheet" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                        <div class="font-extrabold text-royal-900 text-sm">ሞጣ አጠቃላይ ሁለተኛ ደረጃ ት/ቤት — Master Mark Sheet (${g}-${sec} • Sem ${sem})</div>
+                        <div class="text-xs font-bold text-slate-500">${escapeHtml(state.schoolSettings.academicYear)}</div>
+                    </div>
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-royal-900 text-white">
+                            <tr>
+                                <th class="py-2.5 px-2.5">Rank</th>
+                                <th class="py-2.5 px-3">የተማሪ ስም</th>
+                                ${subs.map(k => `<th class="py-2.5 px-2 text-center uppercase">${k.slice(0,4)}</th>`).join('')}
+                                <th class="py-2.5 px-2 text-center">Total</th>
+                                <th class="py-2.5 px-2 text-center">Avg%</th>
+                                <th class="py-2.5 px-2 text-center">Cond.</th>
+                                <th class="py-2.5 px-2.5">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${classStudents.map((s, idx) => `
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2 px-2.5 font-extrabold text-royal-900">${idx + 1}</td>
+                                <td class="py-2 px-3 font-bold whitespace-nowrap">${escapeHtml(s.fullName)}</td>
+                                ${subs.map(k => `<td class="py-2 px-2 text-center">${s.scores?.[k] ?? '-'}</td>`).join('')}
+                                <td class="py-2 px-2 text-center font-extrabold">${s.total}</td>
+                                <td class="py-2 px-2 text-center font-extrabold text-royal-900">${s.average}%</td>
+                                <td class="py-2 px-2 text-center font-bold">${escapeHtml(s.conduct || 'A')}</td>
+                                <td class="py-2 px-2.5 font-bold ${s.status==='PROMOTED'?'text-emerald-700':'text-red-600'}">${escapeHtml(s.status)}</td>
+                            </tr>`).join('') || `<tr><td colspan="${subs.length + 6}" class="py-8 text-center text-slate-500">በዚህ ክፍል እና ሴሚስተር ተማሪ አልተገኘም።</td></tr>`}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+
+        window.exportMasterSheetExcel = () => {
+            const mf = state.masterFilter;
+            const g = Number(mf.grade || 12);
+            const sec = String(mf.section || 'A').toUpperCase();
+            const sem = Number(mf.semester || 1);
+            const classStudents = state.students
+                .filter(s => Number(s.grade) === g && String(s.section).toUpperCase() === sec && Number(s.semester) === sem)
+                .sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+
+            if (!classStudents.length) return showToast('የሚወርድ ውጤት የለም!', 'error');
+            const subs = getSubjectsForStudent(g, classStudents[0]?.stream || 'natural');
+            const rows = classStudents.map((s, idx) => {
+                const row = { Rank: idx + 1, FullName: s.fullName, Username: s.username };
+                subs.forEach(k => { row[k.toUpperCase()] = s.scores?.[k] ?? 0; });
+                row.Total = s.total;
+                row.Average = s.average;
+                row.Conduct = s.conduct || 'A';
+                row.AbsentDays = s.absentDays || 0;
+                row.Status = s.status;
+                return row;
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `Master_${g}${sec}_Sem${sem}`);
+            XLSX.writeFile(wb, `Master_MarkSheet_${g}${sec}_Sem${sem}.xlsx`);
+            showToast('Master Mark Sheet ወደ Excel ወርዷል!', 'success');
+        };
+
+        async function logActivity(action, details = '') {
             const actor = state.adminSession
                 ? `${state.adminSession.roleAm || state.adminSession.role} (${state.adminSession.username || ''})`
                 : 'System / Public';
@@ -2462,28 +2757,7 @@ async function logActivity(action, details = '') {
                 </div>
             </div>`;
         }
-        window.showPasswordHint = (form) => {
-            const u = String(form?.username?.value || '').trim().toLowerCase();
-            if (!u) {
-                showToast(state.lang === 'am' ? 'እባክዎ መጀመሪያ Username ያስገቡ!' : 'Please enter your username first!', 'error');
-                return;
-            }
-            let pwd = '';
-            if (u === state.adminAccounts.principal.username.toLowerCase()) pwd = state.adminAccounts.principal.password;
-            else if (u === state.adminAccounts.viceprincipal.username.toLowerCase()) pwd = state.adminAccounts.viceprincipal.password;
-            else {
-                const tc = state.teachers.find(x => String(x.username).toLowerCase() === u);
-                if (tc) pwd = String(tc.password || '');
-            }
-            if (!pwd) {
-                showToast(state.lang === 'am' ? 'ይህ Username አልተገኘም። እባክዎ አድሚኑን ያነጋግሩ።' : 'Username not found. Contact Admin.', 'error');
-                return;
-            }
-            const hint = pwd.length <= 2
-                ? `${pwd[0]}* (${pwd.length} ፊደላት)`
-                : `${pwd[0]}${'*'.repeat(Math.max(2, pwd.length - 2))}${pwd[pwd.length - 1]} (${pwd.length} ፊደላት)`;
-            showToast(state.lang === 'am' ? `🔑 የፓስወርድ ፍንጭ: ${hint}` : `🔑 Password Hint: ${hint}`, 'info');
-        };
+
         window.requestPasswordReset = async (form) => {
             const u = String(form?.username?.value || '').trim().toLowerCase();
             if (!u) return showToast(state.lang === 'am' ? 'መጀመሪያ Username ያስገቡ!' : 'Enter your username first!', 'error');
@@ -2497,7 +2771,8 @@ async function logActivity(action, details = '') {
             });
             showToast(state.lang === 'am' ? '✅ ጥያቄዎ ለርዕሰ መምህሩ ተልኳል!' : '✅ Reset request sent to Admin!', 'success');
         };
-      window.handleAdminLogin = (e) => {
+
+        window.handleAdminLogin = (e) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const u = fd.get('username').trim().toLowerCase();
@@ -2543,7 +2818,7 @@ async function logActivity(action, details = '') {
             state.adminTab = 'publish';
             renderCurrentView();
         };
-                
+
         function renderAdminPublishTab() {
             return `
             <div>
@@ -2554,7 +2829,7 @@ async function logActivity(action, details = '') {
                         : 'Control student result visibility per Grade and Semester, or toggle all grades at once.'}
                 </p>
 
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
                     ${['1', '2', 'annual'].map(sem => `
                         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                             <span class="font-extrabold text-royal-900 text-sm">${escapeHtml(sem === '1' ? t('sem_1') : (sem === '2' ? t('sem_2') : 'ዓመታዊ አማካኝ (Annual)'))}</span>
@@ -2627,7 +2902,7 @@ async function logActivity(action, details = '') {
 
         window.toggleGradePublish = async (grade, sem, val) => {
             const updated = JSON.parse(JSON.stringify(state.publishSettings));
-            if (!updated[String(grade)]) updated[String(grade)] = { "1": false, "2": false };
+            if (!updated[String(grade)]) updated[String(grade)] = { "1": false, "2": false, "annual": false };
             updated[String(grade)][String(sem)] = Boolean(val);
             await dbSaveConfig('publishSettings', updated);
             showToast(t('saved_success'), 'success');
@@ -2636,7 +2911,7 @@ async function logActivity(action, details = '') {
         window.setAllGradesPublish = async (sem, val) => {
             const updated = JSON.parse(JSON.stringify(state.publishSettings));
             GRADES_LIST.forEach(g => {
-                if (!updated[String(g)]) updated[String(g)] = { "1": false, "2": false };
+                if (!updated[String(g)]) updated[String(g)] = { "1": false, "2": false, "annual": false };
                 updated[String(g)][String(sem)] = Boolean(val);
             });
             await dbSaveConfig('publishSettings', updated);
@@ -2675,7 +2950,7 @@ async function logActivity(action, details = '') {
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
                     <input id="admin-student-search-input" type="text" value="${escapeHtml(f.search)}" oninput="state.adminStudentFilter.search=this.value; renderCurrentView();" placeholder="${escapeHtml(t('search_student_placeholder'))}" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-royal-600" />
                     <select onchange="state.adminStudentFilter.academicYear=this.value; renderCurrentView();" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
                         <option value="all" ${f.academicYear==='all'?'selected':''}>ሁሉም ዓመታት (All Years)</option>
@@ -2704,9 +2979,9 @@ async function logActivity(action, details = '') {
                             <tr>
                                 <th class="py-3 px-3">${escapeHtml(t('lbl_full_name'))}</th>
                                 <th class="py-3 px-3">${escapeHtml(t('lbl_username'))} / Code</th>
-                                <th class="py-3 px-3">${escapeHtml(t('lbl_grade'))}</th>
+                                <th class="py-3 px-3">${escapeHtml(t('lbl_grade'))} / Stream</th>
                                 <th class="py-3 px-3">Sem</th>
-                                <th class="py-3 px-3">${escapeHtml(t('lbl_total'))}</th>
+                                <th class="py-3 px-3">Cond / Abs</th>
                                 <th class="py-3 px-3">${escapeHtml(t('lbl_average'))}</th>
                                 <th class="py-3 px-3">${escapeHtml(t('lbl_status'))}</th>
                                 <th class="py-3 px-3 text-right">Actions</th>
@@ -2717,9 +2992,9 @@ async function logActivity(action, details = '') {
                                 <tr class="hover:bg-slate-50">
                                     <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(s.fullName)}</td>
                                     <td class="py-3 px-3"><code class="bg-slate-100 px-1.5 py-0.5 rounded text-royal-800 font-bold">${escapeHtml(s.username)}</code> / <code class="bg-amber-50 px-1.5 py-0.5 rounded text-amber-800">${escapeHtml(s.secretCode)}</code></td>
-                                    <td class="py-3 px-3 font-semibold">${s.grade}-${escapeHtml(s.section)}</td>
+                                    <td class="py-3 px-3 font-semibold">${s.grade}-${escapeHtml(s.section)} <span class="text-[10px] text-slate-500 uppercase">(${escapeHtml(s.stream || 'gen')})</span></td>
                                     <td class="py-3 px-3">Sem ${s.semester}</td>
-                                    <td class="py-3 px-3 font-bold">${s.total}</td>
+                                    <td class="py-3 px-3 font-semibold">${escapeHtml(s.conduct || 'A')} / ${Number(s.absentDays || 0)}d</td>
                                     <td class="py-3 px-3 font-bold text-royal-900">${s.average}%</td>
                                     <td class="py-3 px-3">
                                         <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${s.average >= 50 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
@@ -2727,7 +3002,7 @@ async function logActivity(action, details = '') {
                                         </span>
                                     </td>
                                     <td class="py-3 px-3 text-right whitespace-nowrap">
-                                      <button onclick="openStudentFormModal('${escapeHtml(s.id)}')" class="text-royal-700 hover:underline font-bold mr-2">${escapeHtml(t('btn_edit'))}</button>
+                                        <button onclick="openStudentFormModal('${escapeHtml(s.id)}')" class="text-royal-700 hover:underline font-bold mr-2">${escapeHtml(t('btn_edit'))}</button>
                                         <button onclick="confirmDeleteRecord('students','${escapeHtml(s.id)}')" class="text-red-600 hover:underline font-bold">${escapeHtml(t('btn_delete'))}</button>
                                     </td>
                                 </tr>
@@ -2738,7 +3013,7 @@ async function logActivity(action, details = '') {
             </div>`;
         }
 
-window.openStudentFormModal = (id = null) => {
+        window.openStudentFormModal = (id = null) => {
             const s = id ? state.students.find(x => x.id === id) : null;
             openAdminModal(s ? t('btn_edit') : t('btn_add_student'), `
                 <form onsubmit="saveStudentForm(event, '${s ? escapeHtml(s.id) : ''}')" class="space-y-4 text-sm">
@@ -2761,6 +3036,14 @@ window.openStudentFormModal = (id = null) => {
                                 ${GRADES_LIST.map(g => `<option value="${g}" ${Number(s?.grade || 11)===g?'selected':''}>${escapeHtml(formatGrade(g))}</option>`).join('')}
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ዘርፍ (Stream - ለ11 እና 12ኛ ክፍል)</label>
+                            <select name="stream" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                <option value="natural" ${s?.stream==='natural'?'selected':''}>Natural Science</option>
+                                <option value="social" ${s?.stream==='social'?'selected':''}>Social Science</option>
+                                <option value="general" ${s?.stream==='general'?'selected':''}>General (9-10)</option>
+                            </select>
+                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(t('lbl_section'))}</label>
@@ -2774,6 +3057,18 @@ window.openStudentFormModal = (id = null) => {
                                 </select>
                             </div>
                         </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">ሥነ-ምግባር (Conduct)</label>
+                                <select name="conduct" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                    ${['A','B','C','D'].map(c => `<option value="${c}" ${(s?.conduct||'A')===c?'selected':''}>${c}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">የቀረበት ቀን (Absent)</label>
+                                <input type="number" min="0" name="absentDays" value="${Number(s?.absentDays || 0)}" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                            </div>
+                        </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-slate-700 mb-1">የትምህርት ዓመት (Academic Year)</label>
                             <select name="academicYear" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
@@ -2785,7 +3080,7 @@ window.openStudentFormModal = (id = null) => {
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
-                        🔒 የተማሪ ውጤት መሙላትና ማስተካከል የሚቻለው በመምህራን ብቻ ነው። አድሚን የተማሪውን መረጃ ብቻ ማስተካከል ይችላል።
+                        🔒 የተማሪ ውጤት መሙላትና ማስተካከል የሚቻለው በመምህራን ብቻ ነው። አድሚን የተማሪውን መረጃ፣ ሥነ-ምግባርና አቴንዳንስ ብቻ ማስተካከል ይችላል።
                     </div>
 
                     <div class="flex justify-end gap-2 pt-4">
@@ -2795,11 +3090,14 @@ window.openStudentFormModal = (id = null) => {
                 </form>
             `);
         };
-       window.saveStudentForm = async (e, oldId) => {
+
+        window.saveStudentForm = async (e, oldId) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const username = fd.get('username').trim().toLowerCase();
             const semester = Number(fd.get('semester'));
+            const grade = Number(fd.get('grade'));
+            const stream = grade <= 10 ? 'general' : fd.get('stream');
             const docId = `${username}_sem${semester}`;
             const existing = state.students.find(x => x.id === (oldId || docId)) || state.students.find(x => x.id === docId);
 
@@ -2809,9 +3107,12 @@ window.openStudentFormModal = (id = null) => {
                 fullName: fd.get('fullName').trim(),
                 username,
                 secretCode: fd.get('secretCode').trim(),
-                grade: Number(fd.get('grade')),
+                grade,
+                stream,
                 section: fd.get('section').trim().toUpperCase(),
                 semester,
+                conduct: fd.get('conduct') || 'A',
+                absentDays: Number(fd.get('absentDays') || 0),
                 scores: existing?.scores || {},
                 total: existing?.total ?? 0,
                 average: existing?.average ?? 0,
@@ -2826,14 +3127,17 @@ window.openStudentFormModal = (id = null) => {
             showToast(t('saved_success'), 'success');
         };
 
-     window.downloadStudentExcelTemplate = () => {
+        window.downloadStudentExcelTemplate = () => {
             const sample = [{
                 FullName: "አለሙ ተስፋዬ (Alemu Tesfaye)",
                 Username: "alemu12",
                 SecretCode: "1234",
                 Grade: 12,
+                Stream: "natural",
                 Section: "A",
                 Semester: 1,
+                Conduct: "A",
+                AbsentDays: 0,
                 AcademicYear: "2019"
             }];
             const ws = XLSX.utils.json_to_sheet(sample);
@@ -2844,25 +3148,24 @@ window.openStudentFormModal = (id = null) => {
         };
 
         window.exportStudentsToExcel = () => {
-            const rows = state.students.map(s => ({
-                FullName: s.fullName,
-                Username: s.username,
-                SecretCode: s.secretCode,
-                Grade: s.grade,
-                Section: s.section,
-                Semester: s.semester,
-                Amharic: s.scores?.amharic ?? 0,
-                English: s.scores?.english ?? 0,
-                Math: s.scores?.math ?? 0,
-                Physics: s.scores?.physics ?? 0,
-                Chemistry: s.scores?.chemistry ?? 0,
-                Biology: s.scores?.biology ?? 0,
-                Civics: s.scores?.civics ?? 0,
-                ICT: s.scores?.ict ?? 0,
-                Total: s.total,
-                Average: s.average,
-                Status: s.status
-            }));
+            const rows = state.students.map(s => {
+                const row = {
+                    FullName: s.fullName,
+                    Username: s.username,
+                    SecretCode: s.secretCode,
+                    Grade: s.grade,
+                    Stream: s.stream || 'general',
+                    Section: s.section,
+                    Semester: s.semester,
+                    Conduct: s.conduct || 'A',
+                    AbsentDays: s.absentDays || 0
+                };
+                ALL_SUBJECT_KEYS.forEach(k => { row[k.toUpperCase()] = s.scores?.[k] ?? ''; });
+                row.Total = s.total;
+                row.Average = s.average;
+                row.Status = s.status;
+                return row;
+            });
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Students_Results");
@@ -2870,7 +3173,7 @@ window.openStudentFormModal = (id = null) => {
             showToast(state.lang === 'am' ? 'የተማሪዎች ዝርዝር ወደ Excel ወርዷል!' : 'Students exported to Excel!', 'success');
         };
 
-       window.handleStudentExcelImport = async (e) => {
+        window.handleStudentExcelImport = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             try {
@@ -2891,8 +3194,12 @@ window.openStudentFormModal = (id = null) => {
                     const username = String(get(['username', 'user', 'id']) || '').trim().toLowerCase();
                     const secretCode = String(get(['secretcode', 'secret code', 'code', 'pin']) || '1234').trim();
                     const grade = Number(get(['grade', 'class', 'ክፍል']) || 9);
+                    const streamRaw = String(get(['stream', 'ዘርፍ']) || (grade <= 10 ? 'general' : 'natural')).trim().toLowerCase();
+                    const stream = grade <= 10 ? 'general' : (streamRaw === 'social' ? 'social' : 'natural');
                     const section = String(get(['section', 'sec', 'ሴክሽን']) || 'A').trim().toUpperCase();
                     const semester = Number(get(['semester', 'sem', 'ሴሚስተር']) || 1);
+                    const conduct = String(get(['conduct', 'ሥነ-ምግባር']) || 'A').trim().toUpperCase();
+                    const absentDays = Number(get(['absentdays', 'absent', 'የቀረበት']) || 0);
 
                     if (!fullName || !username) continue;
 
@@ -2900,7 +3207,8 @@ window.openStudentFormModal = (id = null) => {
                     const existing = state.students.find(x => x.id === docId);
 
                     await dbSave('students', docId, {
-                        id: docId, fullName, username, secretCode, grade, section, semester,
+                        id: docId, fullName, username, secretCode, grade, stream, section, semester,
+                        conduct, absentDays,
                         academicYear: String(get(['academicyear', 'year', 'ዓመት']) || '2019').trim(),
                         scores: existing?.scores || {},
                         total: existing?.total ?? 0,
@@ -2918,6 +3226,7 @@ window.openStudentFormModal = (id = null) => {
                 e.target.value = '';
             }
         };
+
         function renderAdminStaffTab() {
             const f = state.adminStaffFilter;
             const q = f.search.trim().toLowerCase();
@@ -3420,7 +3729,6 @@ window.openStudentFormModal = (id = null) => {
             await dbSave('messages', id, { ...msg, read });
         };
 
-        // --- ADMIN SETTINGS (now includes logo + hero banner upload) ---
         function renderAdminSettingsTab() {
             const s = state.schoolSettings;
             return `
@@ -3576,7 +3884,8 @@ window.openStudentFormModal = (id = null) => {
 
         window.state = state;
         window.renderCurrentView = renderCurrentView;
-// --- 1. MANAGE TEACHERS TAB (PRINCIPAL) ---
+
+        // --- 1. MANAGE TEACHERS TAB (PRINCIPAL + HOMEROOM ASSIGNMENT) ---
         function renderAdminTeachersTab() {
             return `
             <div>
@@ -3585,7 +3894,7 @@ window.openStudentFormModal = (id = null) => {
                     <div class="flex flex-wrap gap-2">
                         <button onclick="downloadTeacherExcelTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3.5 py-2.5 rounded-xl">📄 ናሙና Excel አውርድ</button>
                         <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer inline-flex items-center gap-1">
-                            📤 90+ መምህራን በExcel ጫን
+                            📤 መምህራንን በExcel ጫን
                             <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleTeacherExcelImport(event)" />
                         </label>
                         <button onclick="openTeacherFormModal()" class="bg-royal-900 hover:bg-royal-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">➕ አዲስ መምህር ጨምር</button>
@@ -3597,8 +3906,8 @@ window.openStudentFormModal = (id = null) => {
                             <tr>
                                 <th class="py-3 px-3">ሙሉ ስም</th>
                                 <th class="py-3 px-3">Username / Password</th>
-                                <th class="py-3 px-3">ክፍል & ሴክሽን</th>
-                                <th class="py-3 px-3">የትምህርት ዓይነት</th>
+                                <th class="py-3 px-3">የሚያስተምረው ክፍል</th>
+                                <th class="py-3 px-3">ስም ጠሪ (Homeroom)</th>
                                 <th class="py-3 px-3 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -3607,9 +3916,14 @@ window.openStudentFormModal = (id = null) => {
                                 <tr class="hover:bg-slate-50">
                                     <td class="py-3 px-3 font-bold">${escapeHtml(tc.fullName)}</td>
                                     <td class="py-3 px-3"><code class="bg-slate-100 px-1.5 py-0.5 rounded text-royal-800 font-bold">${escapeHtml(tc.username)}</code> / <code class="bg-amber-50 px-1.5 py-0.5 rounded">${escapeHtml(tc.password)}</code></td>
-                                    <td class="py-3 px-3 font-semibold">${tc.assignedGrade}-${escapeHtml(tc.assignedSection)}</td>
-                                    <td class="py-3 px-3">${escapeHtml(t('sub_' + tc.assignedSubject))}</td>
+                                    <td class="py-3 px-3 font-semibold">${tc.assignedGrade}-${escapeHtml(tc.assignedSection)} (${escapeHtml(t('sub_' + tc.assignedSubject) || tc.assignedSubject)})</td>
+                                    <td class="py-3 px-3">
+                                        ${tc.isHomeroom
+                                            ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs">📋 ስም ጠሪ (${tc.homeroomGrade || tc.assignedGrade}-${escapeHtml(tc.homeroomSection || tc.assignedSection)})</span>`
+                                            : `<span class="text-slate-400 text-xs">—</span>`}
+                                    </td>
                                     <td class="py-3 px-3 text-right">
+                                        <button onclick="openTeacherFormModal('${escapeHtml(tc.id)}')" class="text-royal-700 hover:underline font-bold mr-2">${escapeHtml(t('btn_edit'))}</button>
                                         <button onclick="confirmDeleteRecord('teachers','${escapeHtml(tc.id)}')" class="text-red-600 hover:underline font-bold">${escapeHtml(t('btn_delete'))}</button>
                                     </td>
                                 </tr>
@@ -3620,23 +3934,45 @@ window.openStudentFormModal = (id = null) => {
             </div>`;
         }
 
-        window.openTeacherFormModal = () => {
-            openAdminModal('አዲስ መምህር ጨምር', `
-                <form onsubmit="saveTeacherForm(event)" class="space-y-4 text-sm">
-                    <div><label class="block text-xs font-bold mb-1">ሙሉ ስም *</label><input name="fullName" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+        window.openTeacherFormModal = (id = null) => {
+            const tc = id ? state.teachers.find(x => x.id === id) : null;
+            const subList = typeof ALL_SUBJECT_KEYS !== 'undefined' ? ALL_SUBJECT_KEYS : SUBJECT_KEYS;
+            openAdminModal(tc ? 'የመምህር መረጃ አስተካክል' : 'አዲስ መምህር ጨምር', `
+                <form onsubmit="saveTeacherForm(event, '${tc ? escapeHtml(tc.id) : ''}')" class="space-y-4 text-sm">
+                    <div><label class="block text-xs font-bold mb-1">ሙሉ ስም *</label><input name="fullName" required value="${escapeHtml(tc?.fullName || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label class="block text-xs font-bold mb-1">Username *</label><input name="username" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-                        <div><label class="block text-xs font-bold mb-1">Password *</label><input name="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+                        <div><label class="block text-xs font-bold mb-1">Username *</label><input name="username" required value="${escapeHtml(tc?.username || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+                        <div><label class="block text-xs font-bold mb-1">Password *</label><input name="password" required value="${escapeHtml(tc?.password || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
                     </div>
                     <div class="grid grid-cols-3 gap-3">
-                        <div><label class="block text-xs font-bold mb-1">ክፍል</label>
-                            <select name="assignedGrade" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${GRADES_LIST.map(g => `<option value="${g}">${g}</option>`).join('')}</select>
+                        <div><label class="block text-xs font-bold mb-1">የሚያስተምረው ክፍል</label>
+                            <select name="assignedGrade" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${GRADES_LIST.map(g => `<option value="${g}" ${Number(tc?.assignedGrade||12)===g?'selected':''}>${g}</option>`).join('')}</select>
                         </div>
-                        <div><label class="block text-xs font-bold mb-1">ሴክሽን</label><input name="assignedSection" required value="A" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase" /></div>
+                        <div><label class="block text-xs font-bold mb-1">ሴክሽን</label><input name="assignedSection" required value="${escapeHtml(tc?.assignedSection || 'A')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase" /></div>
                         <div><label class="block text-xs font-bold mb-1">ትምህርት</label>
-                            <select name="assignedSubject" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${SUBJECT_KEYS.map(k => `<option value="${k}">${escapeHtml(t('sub_' + k))}</option>`).join('')}</select>
+                            <select name="assignedSubject" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">${subList.map(k => `<option value="${k}" ${tc?.assignedSubject===k?'selected':''}>${escapeHtml(t('sub_' + k))}</option>`).join('')}</select>
                         </div>
                     </div>
+
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
+                        <label class="flex items-center gap-2.5 cursor-pointer font-extrabold text-emerald-900 text-xs sm:text-sm">
+                            <input type="checkbox" name="isHomeroom" ${tc?.isHomeroom ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+                            <span>📋 ይህ መምህር የክፍል ስም ጠሪ (Homeroom Teacher) ነው</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-900 mb-1">ስም ጠሪ የሆነበት ክፍል</label>
+                                <select name="homeroomGrade" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white">
+                                    ${GRADES_LIST.map(g => `<option value="${g}" ${Number(tc?.homeroomGrade || tc?.assignedGrade || 12)===g?'selected':''}>${g}ኛ ክፍል</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-900 mb-1">ስም ጠሪ የሆነበት ሴክሽን</label>
+                                <input name="homeroomSection" value="${escapeHtml(tc?.homeroomSection || tc?.assignedSection || 'A')}" class="w-full px-3 py-2 rounded-xl border border-emerald-300 uppercase bg-white" />
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex justify-end gap-2 pt-3">
                         <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border font-bold text-xs">ሰርዝ</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-royal-900 text-white font-bold text-xs">አስቀምጥ</button>
@@ -3645,24 +3981,41 @@ window.openStudentFormModal = (id = null) => {
             `);
         };
 
-        window.saveTeacherForm = async (e) => {
+        window.saveTeacherForm = async (e, oldId) => {
             e.preventDefault();
             const fd = new FormData(e.target);
             const username = fd.get('username').trim().toLowerCase();
+            const isHomeroom = fd.get('isHomeroom') === 'on';
+            const assignedGrade = Number(fd.get('assignedGrade'));
+            const assignedSection = fd.get('assignedSection').trim().toUpperCase();
+            if (oldId && oldId !== username) await dbDelete('teachers', oldId);
             await dbSave('teachers', username, {
                 fullName: fd.get('fullName').trim(),
                 username,
                 password: fd.get('password').trim(),
-                assignedGrade: Number(fd.get('assignedGrade')),
-                assignedSection: fd.get('assignedSection').trim().toUpperCase(),
-                assignedSubject: fd.get('assignedSubject')
+                assignedGrade,
+                assignedSection,
+                assignedSubject: fd.get('assignedSubject'),
+                isHomeroom,
+                homeroomGrade: isHomeroom ? Number(fd.get('homeroomGrade') || assignedGrade) : null,
+                homeroomSection: isHomeroom ? String(fd.get('homeroomSection') || assignedSection).trim().toUpperCase() : null
             });
             closeAdminModal();
             showToast(t('saved_success'), 'success');
         };
 
         window.downloadTeacherExcelTemplate = () => {
-            const ws = XLSX.utils.json_to_sheet([{ FullName: "መ/ር አበበ", Username: "abebe_phy", Password: "123456", Grade: 11, Section: "B", Subject: "physics" }]);
+            const ws = XLSX.utils.json_to_sheet([{
+                FullName: "መ/ር አበበ",
+                Username: "abebe_phy",
+                Password: "123456",
+                Grade: 12,
+                Section: "A",
+                Subject: "physics",
+                IsHomeroom: "yes",
+                HomeroomGrade: 12,
+                HomeroomSection: "A"
+            }]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Teachers");
             XLSX.writeFile(wb, "Motta_Teachers_Template.xlsx");
@@ -3677,13 +4030,20 @@ window.openStudentFormModal = (id = null) => {
             for (const r of rows) {
                 const username = String(r.Username || '').trim().toLowerCase();
                 if (!username) continue;
+                const assignedGrade = Number(r.Grade || 11);
+                const assignedSection = String(r.Section || 'A').trim().toUpperCase();
+                const hrFlag = String(r.IsHomeroom || '').trim().toLowerCase();
+                const isHomeroom = hrFlag === 'yes' || hrFlag === 'true' || hrFlag === '1';
                 await dbSave('teachers', username, {
                     fullName: String(r.FullName || username).trim(),
                     username,
                     password: String(r.Password || '123456').trim(),
-                    assignedGrade: Number(r.Grade || 11),
-                    assignedSection: String(r.Section || 'A').trim().toUpperCase(),
-                    assignedSubject: String(r.Subject || 'math').trim().toLowerCase()
+                    assignedGrade,
+                    assignedSection,
+                    assignedSubject: String(r.Subject || 'math').trim().toLowerCase(),
+                    isHomeroom,
+                    homeroomGrade: isHomeroom ? Number(r.HomeroomGrade || assignedGrade) : null,
+                    homeroomSection: isHomeroom ? String(r.HomeroomSection || assignedSection).trim().toUpperCase() : null
                 });
                 count++;
             }
@@ -3691,17 +4051,277 @@ window.openStudentFormModal = (id = null) => {
             e.target.value = '';
         };
 
-// --- 2. TEACHER PORTAL TAB (EDIT, EXCEL & SUBMIT SCORES) ---
-      function renderTeacherPortalTab() {
+        // --- 2. TEACHER PORTAL TAB (HOMEROOM MASTER + SUBJECT ENTRY) ---
+        function getHomeroomSubjects(grade, stream) {
+            if (typeof getSubjectsForStudent === 'function') return getSubjectsForStudent(grade, stream);
+            return typeof SUBJECT_KEYS !== 'undefined' ? SUBJECT_KEYS : ['amharic', 'english', 'math', 'physics', 'chemistry', 'biology', 'civics', 'ict'];
+        }
+
+        function renderTeacherPortalTab() {
             const tc = state.adminSession;
+            const mode = tc.isHomeroom ? (state.teacherPortalMode || 'homeroom') : 'subject';
+
+            return `
+            <div>
+                ${tc.isHomeroom ? `
+                <div class="flex flex-wrap gap-2 mb-6 pb-4 border-b border-slate-200">
+                    <button onclick="state.teacherPortalMode='homeroom'; renderCurrentView();" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition ${mode === 'homeroom' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        📋 የስም ጠሪ ሙሉ ውጤት & Excel (${tc.homeroomGrade || tc.assignedGrade}-${escapeHtml(tc.homeroomSection || tc.assignedSection)})
+                    </button>
+                    <button onclick="state.teacherPortalMode='subject'; renderCurrentView();" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition ${mode === 'subject' ? 'bg-royal-900 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        📝 የራሴ ትምህርት ውጤት (${escapeHtml(t('sub_' + tc.assignedSubject) || tc.assignedSubject)})
+                    </button>
+                </div>` : ''}
+
+                ${mode === 'homeroom' && tc.isHomeroom ? renderHomeroomMasterPanel(tc) : renderSingleSubjectTeacherPanel(tc)}
+            </div>`;
+        }
+
+        function renderHomeroomMasterPanel(tc) {
+            const hGrade = Number(tc.homeroomGrade || tc.assignedGrade);
+            const hSec = String(tc.homeroomSection || tc.assignedSection).toUpperCase();
+            const sem = Number(state.homeroomSem || 1);
+
+            const classStudents = state.students
+                .filter(s => Number(s.grade) === hGrade && String(s.section).toUpperCase() === hSec && Number(s.semester) === sem);
+
+            const sampleStream = classStudents[0]?.stream || 'natural';
+            const subs = getHomeroomSubjects(hGrade, sampleStream);
+
+            const compiled = classStudents.map(st => {
+                const mergedScores = { ...(st.scores || {}) };
+                subs.forEach(subKey => {
+                    const pendingSub = state.submissions.find(sub =>
+                        sub.type !== 'homeroom' &&
+                        Number(sub.grade) === hGrade &&
+                        String(sub.section).toUpperCase() === hSec &&
+                        sub.subject === subKey &&
+                        Number(sub.semester) === sem &&
+                        sub.status === 'pending'
+                    );
+                    const foundEntry = pendingSub?.entries?.find(en => en.studentId === st.id);
+                    if (foundEntry !== undefined) {
+                        mergedScores[subKey] = Number(foundEntry.score);
+                    }
+                });
+                const total = subs.reduce((sum, k) => sum + Number(mergedScores[k] || 0), 0);
+                const average = subs.length ? Number((total / subs.length).toFixed(1)) : 0;
+                return { ...st, mergedScores, total, average };
+            }).sort((a, b) => b.total - a.total);
+
+            const prevHomeroomSub = state.submissions.find(sub =>
+                sub.type === 'homeroom' &&
+                Number(sub.grade) === hGrade &&
+                String(sub.section).toUpperCase() === hSec &&
+                Number(sub.semester) === sem
+            );
+
+            return `
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-royal-900">📋 የ${hGrade}-${hSec} ስም ጠሪ መምህር ሙሉ ውጤት መዝገብ</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">ከሁሉም የትምህርት ዓይነት አስተማሪዎች የተላኩ ውጤቶች እዚህ ተሰባስበዋል። ወደ Excel ማውረድ፣ ማስተካከልና ለርዕሰ መምህሩ መላክ ይችላሉ።</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="downloadHomeroomMasterExcel()" class="bg-amber-500 hover:bg-amber-600 text-royal-950 font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm">
+                            📥 ሙሉ Excel አውርድ (.xlsx)
+                        </button>
+                        <label class="bg-royal-900 hover:bg-royal-800 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer shadow-sm">
+                            📤 Excel ጫን (.xlsx)
+                            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleHomeroomExcelImport(event)" />
+                        </label>
+                        <select onchange="state.homeroomSem=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                            <option value="1" ${sem===1?'selected':''}>1ኛ ሴሚስተር</option>
+                            <option value="2" ${sem===2?'selected':''}>2ኛ ሴሚስተር</option>
+                        </select>
+                    </div>
+                </div>
+
+                ${prevHomeroomSub ? `
+                <div class="mb-4 p-3.5 rounded-xl text-xs font-bold border ${prevHomeroomSub.status==='approved'?'bg-emerald-50 border-emerald-200 text-emerald-800':prevHomeroomSub.status==='rejected'?'bg-red-50 border-red-200 text-red-800':'bg-amber-50 border-amber-200 text-amber-800'}">
+                    ${prevHomeroomSub.status==='approved'
+                        ? '✅ የዚህ ክፍል ሙሉ ውጤት በርዕሰ መምህሩ ጸድቋል።'
+                        : prevHomeroomSub.status==='rejected'
+                            ? '❌ ርዕሰ መምህሩ ውጤቱን መልሰውታል። እባክዎ አስተካክለው ድጋሚ ይላኩ።'
+                            : '⏳ የሙሉ ክፍሉ ውጤት ለርዕሰ መምህሩ ተልኳል (በመጠባበቅ ላይ)።'}
+                </div>` : ''}
+
+                <form onsubmit="submitHomeroomMasterToPrincipal(event)" class="space-y-4">
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-royal-900 text-white">
+                                <tr>
+                                    <th class="py-3 px-2.5">Rank</th>
+                                    <th class="py-3 px-3">የተማሪ ስም</th>
+                                    ${subs.map(k => `<th class="py-3 px-2 text-center uppercase">${k.slice(0,4)}</th>`).join('')}
+                                    <th class="py-3 px-2 text-center">Total</th>
+                                    <th class="py-3 px-2 text-center">Avg%</th>
+                                    <th class="py-3 px-2 text-center">ሥነ-ምግባር</th>
+                                    <th class="py-3 px-2 text-center">የቀረበት ቀን</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${compiled.map((st, idx) => `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="py-2 px-2.5 font-extrabold text-royal-900">${idx + 1}</td>
+                                    <td class="py-2 px-3 font-bold whitespace-nowrap">${escapeHtml(st.fullName)}</td>
+                                    ${subs.map(k => {
+                                        const val = st.mergedScores[k];
+                                        return `<td class="py-2 px-2 text-center font-semibold ${val === undefined ? 'text-red-500' : 'text-slate-800'}">${val !== undefined ? val : '-'}</td>`;
+                                    }).join('')}
+                                    <td class="py-2 px-2 text-center font-extrabold">${st.total}</td>
+                                    <td class="py-2 px-2 text-center font-extrabold text-royal-900">${st.average}%</td>
+                                    <td class="py-2 px-2 text-center">
+                                        <select name="cond_${escapeHtml(st.id)}" class="px-2 py-1 rounded border border-slate-300 font-bold bg-white">
+                                            ${['A','B','C','D'].map(c => `<option value="${c}" ${(st.conduct||'A')===c?'selected':''}>${c}</option>`).join('')}
+                                        </select>
+                                    </td>
+                                    <td class="py-2 px-2 text-center">
+                                        <input type="number" min="0" max="100" name="abs_${escapeHtml(st.id)}" value="${Number(st.absentDays || 0)}" class="w-14 px-2 py-1 rounded border border-slate-300 text-center font-bold" />
+                                    </td>
+                                </tr>`).join('') || `<tr><td colspan="${subs.length + 6}" class="py-8 text-center text-slate-500">በዚህ ክፍል እና ሴሚስተር ተማሪ አልተገኘም።</td></tr>`}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    ${compiled.length ? `
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <span class="text-xs text-slate-500">💡 ቀይ (-) የሚታይባቸው ትምህርቶች ገና በየትምህርቱ መምህር ያልተሞሉ ናቸው።</span>
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 rounded-xl shadow-md transition text-xs sm:text-sm">
+                            🚀 የሙሉ ክፍሉን ውጤት ለርዕሰ መምህር (Principal) ላክ
+                        </button>
+                    </div>` : ''}
+                </form>
+            </div>`;
+        }
+
+        window.downloadHomeroomMasterExcel = () => {
+            const tc = state.adminSession;
+            const hGrade = Number(tc.homeroomGrade || tc.assignedGrade);
+            const hSec = String(tc.homeroomSection || tc.assignedSection).toUpperCase();
+            const sem = Number(state.homeroomSem || 1);
+
+            const classStudents = state.students
+                .filter(s => Number(s.grade) === hGrade && String(s.section).toUpperCase() === hSec && Number(s.semester) === sem);
+            if (!classStudents.length) return showToast('በዚህ ክፍል የሚወርድ ተማሪ የለም!', 'error');
+
+            const subs = getHomeroomSubjects(hGrade, classStudents[0]?.stream || 'natural');
+            const compiled = classStudents.map(st => {
+                const mergedScores = { ...(st.scores || {}) };
+                subs.forEach(subKey => {
+                    const pendingSub = state.submissions.find(sub =>
+                        sub.type !== 'homeroom' && Number(sub.grade) === hGrade &&
+                        String(sub.section).toUpperCase() === hSec && sub.subject === subKey &&
+                        Number(sub.semester) === sem && sub.status === 'pending'
+                    );
+                    const found = pendingSub?.entries?.find(en => en.studentId === st.id);
+                    if (found !== undefined) mergedScores[subKey] = Number(found.score);
+                });
+                const total = subs.reduce((sum, k) => sum + Number(mergedScores[k] || 0), 0);
+                const average = subs.length ? Number((total / subs.length).toFixed(1)) : 0;
+                return { ...st, mergedScores, total, average };
+            }).sort((a, b) => b.total - a.total);
+
+            const rows = compiled.map((st, idx) => {
+                const row = { Rank: idx + 1, FullName: st.fullName, Username: st.username };
+                subs.forEach(k => { row[k.toUpperCase()] = st.mergedScores[k] ?? 0; });
+                row.Total = st.total;
+                row.Average = st.average;
+                row.Conduct = document.querySelector(`select[name="cond_${CSS.escape(st.id)}"]`)?.value || st.conduct || 'A';
+                row.AbsentDays = Number(document.querySelector(`input[name="abs_${CSS.escape(st.id)}"]`)?.value ?? st.absentDays ?? 0);
+                return row;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `Homeroom_${hGrade}${hSec}_Sem${sem}`);
+            XLSX.writeFile(wb, `Homeroom_${hGrade}${hSec}_Full_Results_Sem${sem}.xlsx`);
+            showToast('የስም ጠሪ ሙሉ የክፍል Excel ፋይል ወርዷል!', 'success');
+        };
+
+        window.handleHomeroomExcelImport = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer());
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                let count = 0;
+                for (const raw of rows) {
+                    const u = String(raw.Username || raw.username || '').trim().toLowerCase();
+                    if (!u) continue;
+                    const st = state.students.find(x => String(x.username).toLowerCase() === u && Number(x.semester) === Number(state.homeroomSem || 1));
+                    if (!st) continue;
+                    const condSel = document.querySelector(`select[name="cond_${CSS.escape(st.id)}"]`);
+                    const absInp = document.querySelector(`input[name="abs_${CSS.escape(st.id)}"]`);
+                    if (condSel && raw.Conduct) condSel.value = String(raw.Conduct).trim().toUpperCase();
+                    if (absInp && raw.AbsentDays !== undefined) absInp.value = Number(raw.AbsentDays) || 0;
+                    count++;
+                }
+                showToast(`${count} ተማሪዎች መረጃ ከExcel ተሞልቷል! አሁን «ለርዕሰ መምህር ላክ» የሚለውን ይጫኑ።`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('የExcel ፋይሉን ማንበብ አልተቻለም!', 'error');
+            } finally {
+                e.target.value = '';
+            }
+        };
+
+        window.submitHomeroomMasterToPrincipal = async (e) => {
+            e.preventDefault();
+            const tc = state.adminSession;
+            const hGrade = Number(tc.homeroomGrade || tc.assignedGrade);
+            const hSec = String(tc.homeroomSection || tc.assignedSection).toUpperCase();
+            const sem = Number(state.homeroomSem || 1);
+            const fd = new FormData(e.target);
+
+            const classStudents = state.students
+                .filter(s => Number(s.grade) === hGrade && String(s.section).toUpperCase() === hSec && Number(s.semester) === sem);
+            const subs = getHomeroomSubjects(hGrade, classStudents[0]?.stream || 'natural');
+
+            const entries = classStudents.map(st => {
+                const mergedScores = { ...(st.scores || {}) };
+                subs.forEach(subKey => {
+                    const pendingSub = state.submissions.find(sub =>
+                        sub.type !== 'homeroom' && Number(sub.grade) === hGrade &&
+                        String(sub.section).toUpperCase() === hSec && sub.subject === subKey &&
+                        Number(sub.semester) === sem && sub.status === 'pending'
+                    );
+                    const found = pendingSub?.entries?.find(en => en.studentId === st.id);
+                    if (found !== undefined) mergedScores[subKey] = Number(found.score);
+                });
+                const total = subs.reduce((sum, k) => sum + Number(mergedScores[k] || 0), 0);
+                const average = subs.length ? Number((total / subs.length).toFixed(1)) : 0;
+                const conduct = String(fd.get(`cond_${st.id}`) || st.conduct || 'A');
+                const absentDays = Number(fd.get(`abs_${st.id}`) ?? st.absentDays ?? 0);
+                return { studentId: st.id, fullName: st.fullName, username: st.username, scores: mergedScores, total, average, conduct, absentDays };
+            }).sort((a, b) => b.total - a.total);
+
+            const existing = state.submissions.find(sub =>
+                sub.type === 'homeroom' && Number(sub.grade) === hGrade &&
+                String(sub.section).toUpperCase() === hSec && Number(sub.semester) === sem
+            );
+
+            await dbSave('submissions', existing ? existing.id : null, {
+                type: 'homeroom',
+                teacherName: tc.fullName,
+                teacherUsername: tc.username,
+                grade: hGrade,
+                section: hSec,
+                subject: 'homeroom_master',
+                semester: sem,
+                status: 'pending',
+                entries,
+                submittedAt: Date.now()
+            });
+            showToast('የሙሉ ክፍሉ ውጤት እና መዝገብ ለርዕሰ መምህሩ ተልኳል!', 'success');
+        };
+
+        function renderSingleSubjectTeacherPanel(tc) {
             const semVal = String(state.teacherSem || '1');
             const isAnnual = semVal === 'annual';
             const sem = isAnnual ? 1 : Number(semVal);
-           // ትክክለኛው መስመር
-const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
-            tc.assignedSubject = activeSub;
-
-            const allSubjects = SUBJECT_KEYS;
+            const activeSub = tc.assignedSubject;
 
             const classStudents = state.students.filter(s =>
                 Number(s.grade) === Number(tc.assignedGrade) &&
@@ -3712,7 +4332,7 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 ? Array.from(new Map(classStudents.map(s => [String(s.username).toLowerCase(), s])).values())
                 : classStudents.filter(s => Number(s.semester) === sem);
 
-            const mySubs = state.submissions.filter(sub => sub.teacherUsername === tc.username);
+            const mySubs = state.submissions.filter(sub => sub.teacherUsername === tc.username && sub.type !== 'homeroom');
             const currentSub = !isAnnual ? mySubs.find(sub =>
                 Number(sub.grade) === Number(tc.assignedGrade) &&
                 String(sub.section).toUpperCase() === String(tc.assignedSection).toUpperCase() &&
@@ -3724,8 +4344,8 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
             <div>
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                     <div>
-                        <h2 class="text-xl font-extrabold text-royal-900">📝 ውጤት ማስገቢያ እና ማስተካከያ (${escapeHtml(tc.assignedGrade)}-${escapeHtml(tc.assignedSection)} • ${escapeHtml(t('sub_' + activeSub) || activeSub)})</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">ትምህርት እና ሴሚስተር በመምረጥ በቀጥታ እዚህ ወይም Excel በመጫን ማስተካከል ይችላሉ።</p>
+                        <h2 class="text-xl font-extrabold text-royal-900">📝 ውጤት ማስገቢያ (${escapeHtml(tc.assignedGrade)}-${escapeHtml(tc.assignedSection)} • ${escapeHtml(t('sub_' + activeSub) || activeSub)})</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">የተመደቡበትን ክፍል እና ትምህርት ውጤት እዚህ ወይም በExcel ያስገቡ።</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         ${!isAnnual ? `
@@ -3735,9 +4355,6 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                                 <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleTeacherClassExcelImport(event)" />
                             </label>
                         ` : ''}
-                        <select onchange="state.teacherSubject=this.value; state.adminSession.assignedSubject=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-                            ${allSubjects.map(sub => `<option value="${sub}" ${activeSub === sub ? 'selected' : ''}>${escapeHtml(t('sub_' + sub) || sub)}</option>`).join('')}
-                        </select>
                         <select onchange="state.teacherSem=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
                             <option value="1" ${semVal === '1' ? 'selected' : ''}>1ኛ ሴሚስተር</option>
                             <option value="2" ${semVal === '2' ? 'selected' : ''}>2ኛ ሴሚስተር</option>
@@ -3749,10 +4366,10 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 ${currentSub ? `
                     <div class="mb-4 p-3.5 rounded-xl text-xs font-bold border ${currentSub.status === 'approved' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : currentSub.status === 'rejected' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
                         ${currentSub.status === 'approved'
-                            ? '✅ ይህ ውጤት ጸድቋል። ማስተካከያ ካስፈለገ ቁጥሩን ቀይረው ድጋሚ ለርዕሰ መምህሩ ይላኩ።'
+                            ? '✅ ይህ ውጤት ጸድቋል። ማስተካከያ ካስፈለገ ቁጥሩን ቀይረው ድጋሚ ይላኩ።'
                             : currentSub.status === 'rejected'
-                                ? '❌ ርዕሰ መምህሩ ውጤቱን መልሰውታል። እባክዎ ከታች አስተካክለው ድጋሚ ይላኩ።'
-                                : '⏳ ውጤቱ ለርዕሰ መምህሩ ተልኳል (Pending)። ስህተት ካለ አስተካክለው «አዘምንና ላክ» ማለት ይችላሉ።'}
+                                ? '❌ ውጤቱ ተመልሷል። እባክዎ አስተካክለው ድጋሚ ይላኩ።'
+                                : '⏳ ውጤቱ ተልኳል (Pending)። ስህተት ካለ አስተካክለው ድጋሚ መላክ ይችላሉ።'}
                     </div>
                 ` : ''}
 
@@ -3809,21 +4426,9 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                                 </tbody>
                             </table>
                         </div>
-                        ${myStudents.length ? `<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 rounded-xl transition">🚀 ውጤቱን አዘምንና ለርዕሰ መምህሩ ላክ</button>` : ''}
+                        ${myStudents.length ? `<button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 rounded-xl transition">🚀 ውጤቱን ላክ (ለስም ጠሪ እና ርዕሰ መምህር)</button>` : ''}
                     </form>
                 `}
-
-                <h3 class="font-extrabold text-royal-900 mt-8 mb-3">የላኳቸው ውጤቶች ሁኔታ</h3>
-                <div class="space-y-2">
-                    ${mySubs.map(sub => `
-                        <div class="p-3.5 rounded-xl border flex justify-between items-center text-xs sm:text-sm bg-slate-50">
-                            <span><b>${sub.grade}-${sub.section}</b> (${escapeHtml(t('sub_' + sub.subject) || sub.subject)} • Sem ${sub.semester}) • ${sub.entries.length} ተማሪዎች</span>
-                            <span class="px-2.5 py-1 rounded-lg font-bold ${sub.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : sub.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">
-                                ${sub.status === 'approved' ? '✅ ጸድቋል (Accepted)' : sub.status === 'rejected' ? '❌ ተመልሷል (Rejected)' : '⏳ ፈቃድ በመጠባበቅ ላይ'}
-                            </span>
-                        </div>
-                    `).join('') || '<p class="text-xs text-slate-400">ገና ምንም አልላኩም።</p>'}
-                </div>
             </div>`;
         }
 
@@ -3835,10 +4440,7 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 String(s.section).toUpperCase() === String(tc.assignedSection).toUpperCase() &&
                 Number(s.semester) === sem
             );
-            if (!myStudents.length) {
-                showToast('በዚህ ክፍል የሚወርድ ተማሪ የለም!', 'error');
-                return;
-            }
+            if (!myStudents.length) return showToast('በዚህ ክፍል የሚወርድ ተማሪ የለም!', 'error');
             const currentSub = state.submissions.find(sub =>
                 sub.teacherUsername === tc.username &&
                 Number(sub.grade) === Number(tc.assignedGrade) &&
@@ -3890,7 +4492,7 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                         count++;
                     }
                 }
-                showToast(`${count} ተማሪዎች ውጤት ከExcel ተሞልቷል! አረጋግጠው «ለርዕሰ መምህር ላክ» የሚለውን ይጫኑ።`, 'success');
+                showToast(`${count} ተማሪዎች ውጤት ከExcel ተሞልቷል! አሁን «ውጤቱን ላክ» የሚለውን ይጫኑ።`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast('የExcel ፋይሉን ማንበብ አልተቻለም!', 'error');
@@ -3913,6 +4515,7 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 }
             }
             const existing = state.submissions.find(sub =>
+                sub.type !== 'homeroom' &&
                 sub.teacherUsername === tc.username &&
                 Number(sub.grade) === Number(tc.assignedGrade) &&
                 String(sub.section).toUpperCase() === String(tc.assignedSection).toUpperCase() &&
@@ -3921,6 +4524,7 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 (sub.status === 'pending' || sub.status === 'rejected')
             );
             await dbSave('submissions', existing ? existing.id : null, {
+                type: 'subject',
                 teacherName: tc.fullName,
                 teacherUsername: tc.username,
                 grade: tc.assignedGrade,
@@ -3931,53 +4535,89 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
                 entries,
                 submittedAt: Date.now()
             });
-            showToast(existing ? 'ውጤቱ ተስተካክሎ ለርዕሰ መምህሩ ተልኳል!' : 'ውጤቱ ለርዕሰ መምህሩ ተልኳል!', 'success');
+            showToast('ውጤቱ ለስም ጠሪው እና ለርዕሰ መምህሩ ተልኳል!', 'success');
         };
 
-        // --- 3. PRINCIPAL APPROVALS TAB (READ-ONLY + ACCEPT/REJECT) ---
+        // --- 3. PRINCIPAL APPROVALS TAB (HOMEROOM + SUBJECT SUBMISSIONS) ---
         function renderAdminApprovalsTab() {
             const pending = state.submissions.filter(s => s.status === 'pending');
             return `
             <div>
-                <h2 class="text-xl font-extrabold text-royal-900 mb-1">✅ ከመምህራን የተላኩ ውጤቶች (${pending.length} ፈቃድ የሚጠብቁ)</h2>
-                <p class="text-xs text-slate-500 mb-5">ውጤቱን አረጋግጠው Accept ወይም Reject ማለት ብቻ ይችላሉ (ውጤት መቀየር አይቻልም)።</p>
+                <h2 class="text-xl font-extrabold text-royal-900 mb-1">✅ ከመምህራን እና ስም ጠሪዎች የተላኩ ውጤቶች (${pending.length} ፈቃድ የሚጠብቁ)</h2>
+                <p class="text-xs text-slate-500 mb-5">ውጤቱን አረጋግጠው በExcel ማውረድ፣ Accept (አጽድቅ) ወይም Reject (መልስ) ማለት ይችላሉ።</p>
                 <div class="space-y-4">
-                    ${state.submissions.map(sub => `
-                        <div class="p-5 rounded-2xl border ${sub.status==='pending'?'border-amber-300 bg-amber-50/40':'border-slate-200 bg-white'}">
+                    ${state.submissions.map(sub => {
+                        const isHomeroom = sub.type === 'homeroom';
+                        return `
+                        <div class="p-5 rounded-2xl border ${sub.status==='pending' ? (isHomeroom ? 'border-emerald-400 bg-emerald-50/40' : 'border-amber-300 bg-amber-50/40') : 'border-slate-200 bg-white'}">
                             <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
                                 <div>
-                                    <div class="font-extrabold text-royal-900">${escapeHtml(sub.teacherName)} — ክፍል ${sub.grade}-${escapeHtml(sub.section)} (${escapeHtml(t('sub_' + sub.subject))} • Sem ${sub.semester})</div>
-                                    <div class="text-xs text-slate-500">${sub.entries.length} ተማሪዎች</div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        ${isHomeroom
+                                            ? `<span class="px-2.5 py-0.5 rounded-md bg-emerald-700 text-white text-[11px] font-extrabold">📋 ስም ጠሪ ሙሉ ክፍል (Homeroom)</span>`
+                                            : `<span class="px-2.5 py-0.5 rounded-md bg-royal-900 text-white text-[11px] font-bold">📘 የትምህርት ውጤት</span>`}
+                                        <span class="font-extrabold text-royal-900">${escapeHtml(sub.teacherName)} — ክፍል ${sub.grade}-${escapeHtml(sub.section)} (${isHomeroom ? 'ሁሉም ትምህርቶች' : escapeHtml(t('sub_' + sub.subject) || sub.subject)} • Sem ${sub.semester})</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1">${sub.entries.length} ተማሪዎች</div>
                                 </div>
-                                ${sub.status === 'pending' ? `
-                                    <div class="flex gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button onclick="downloadSubmissionExcel('${escapeHtml(sub.id)}')" class="bg-amber-500 hover:bg-amber-600 text-royal-950 font-bold px-3.5 py-2 rounded-xl text-xs">📥 Excel አውርድ</button>
+                                    ${sub.status === 'pending' ? `
                                         <button onclick="approveSubmission('${escapeHtml(sub.id)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs">✅ Accept (አጽድቅ)</button>
                                         <button onclick="rejectSubmission('${escapeHtml(sub.id)}')" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs">❌ Reject (መልስ)</button>
-                                    </div>
-                                ` : `<span class="text-xs font-bold px-3 py-1 rounded-lg ${sub.status==='approved'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${sub.status==='approved'?'✅ Accepted':'❌ Rejected'}</span>`}
+                                    ` : `<span class="text-xs font-bold px-3 py-1 rounded-lg ${sub.status==='approved'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${sub.status==='approved'?'✅ Accepted':'❌ Rejected'}</span>`}
+                                </div>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                ${sub.entries.map(en => `<div class="bg-white p-2 rounded-lg border flex justify-between"><span class="truncate pr-2">${escapeHtml(en.fullName)}</span><b class="text-royal-900">${en.score}</b></div>`).join('')}
+                                ${sub.entries.map((en, i) => `
+                                    <div class="bg-white p-2 rounded-lg border flex justify-between">
+                                        <span class="truncate pr-2">${isHomeroom ? `<b>#${i+1}</b> ` : ''}${escapeHtml(en.fullName)}</span>
+                                        <b class="text-royal-900">${isHomeroom ? `${en.average}% (${en.conduct||'A'})` : en.score}</b>
+                                    </div>
+                                `).join('')}
                             </div>
-                        </div>
-                    `).join('') || '<p class="text-center text-slate-500 py-8 text-sm">ከመምህራን የተላከ ውጤት የለም።</p>'}
+                        </div>`;
+                    }).join('') || '<p class="text-center text-slate-500 py-8 text-sm">ከመምህራን የተላከ ውጤት የለም።</p>'}
                 </div>
             </div>`;
         }
 
-  // --- 4. PROMOTION FORMULA (ONLY FOR ASSIGNED SUBJECTS OF THAT CLASS) ---
-        function calculateStudentPromotion(scores, grade, section) {
-            // ለዚህ ክፍል እና ሴክሽን በመምህር የተመደቡ ትምህርቶችን ብቻ መለየት
+        window.downloadSubmissionExcel = (subId) => {
+            const sub = state.submissions.find(x => x.id === subId);
+            if (!sub) return;
+            const rows = sub.entries.map((en, idx) => {
+                if (sub.type === 'homeroom') {
+                    const row = { Rank: idx + 1, FullName: en.fullName, Username: en.username };
+                    Object.entries(en.scores || {}).forEach(([k, v]) => { row[k.toUpperCase()] = v; });
+                    row.Total = en.total;
+                    row.Average = en.average;
+                    row.Conduct = en.conduct || 'A';
+                    row.AbsentDays = en.absentDays || 0;
+                    return row;
+                }
+                return { FullName: en.fullName, Username: en.username, Subject: sub.subject, Score: en.score };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Submitted_Results");
+            XLSX.writeFile(wb, `${sub.type === 'homeroom' ? 'Homeroom_Master' : sub.subject}_${sub.grade}${sub.section}_Sem${sub.semester}.xlsx`);
+        };
+
+        // --- 4. PROMOTION FORMULA & APPROVAL HANDLERS ---
+        function calculateStudentPromotion(scores, grade, section, stream = 'natural') {
+            const subPool = typeof getSubjectsForStudent === 'function'
+                ? getSubjectsForStudent(grade, stream)
+                : SUBJECT_KEYS;
+
             const assignedSubs = [...new Set(
                 state.teachers
                     .filter(tc => Number(tc.assignedGrade) === Number(grade) && String(tc.assignedSection).toUpperCase() === String(section).toUpperCase())
                     .map(tc => tc.assignedSubject)
             )];
 
-            // መምህር ካልተመደበ ገና ውጤት የገባባቸውን ትምህርቶች ብቻ ይጠቀማል
             const activeSubs = assignedSubs.length > 0
                 ? assignedSubs
-                : SUBJECT_KEYS.filter(k => scores[k] !== undefined && scores[k] !== null && scores[k] !== '');
+                : subPool.filter(k => scores[k] !== undefined && scores[k] !== null && scores[k] !== '');
 
             if (!activeSubs.length) return { total: 0, average: 0, status: 'INCOMPLETE' };
 
@@ -4017,12 +4657,27 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
         window.approveSubmission = async (subId) => {
             const sub = state.submissions.find(x => x.id === subId);
             if (!sub) return;
-            for (const en of sub.entries) {
-                const st = state.students.find(x => x.id === en.studentId);
-                if (!st) continue;
-                const scores = { ...(st.scores || {}), [sub.subject]: Number(en.score) };
-                const { total, average, status } = calculateStudentPromotion(scores, st.grade, st.section);
-                await dbSave('students', st.id, { ...st, scores, total, average, status, updatedAt: Date.now() });
+            if (sub.type === 'homeroom') {
+                for (const en of sub.entries) {
+                    const st = state.students.find(x => x.id === en.studentId);
+                    if (!st) continue;
+                    const scores = { ...(st.scores || {}), ...(en.scores || {}) };
+                    const { total, average, status } = calculateStudentPromotion(scores, st.grade, st.section, st.stream);
+                    await dbSave('students', st.id, {
+                        ...st, scores, total, average, status,
+                        conduct: en.conduct || st.conduct || 'A',
+                        absentDays: Number(en.absentDays ?? st.absentDays ?? 0),
+                        updatedAt: Date.now()
+                    });
+                }
+            } else {
+                for (const en of sub.entries) {
+                    const st = state.students.find(x => x.id === en.studentId);
+                    if (!st) continue;
+                    const scores = { ...(st.scores || {}), [sub.subject]: Number(en.score) };
+                    const { total, average, status } = calculateStudentPromotion(scores, st.grade, st.section, st.stream);
+                    await dbSave('students', st.id, { ...st, scores, total, average, status, updatedAt: Date.now() });
+                }
             }
             await dbSave('submissions', subId, { ...sub, status: 'approved', approvedAt: Date.now() });
             showToast('ውጤቱ ጸድቆ ወደ ተማሪዎች ዳታቤዝ ገብቷል!', 'success');
@@ -4034,99 +4689,101 @@ const activeSub = state.teacherSubject || tc.assignedSubject || 'amharic';
             await dbSave('submissions', subId, { ...sub, status: 'rejected' });
             showToast('ውጤቱ ወደ መምህሩ ተመልሷል።', 'info');
         };
+
         // 11. BOOTSTRAP
         updateChromeInfo();
         initFirebaseOrLocal();
     </script>
+
     <!-- Dark / Light Mode Toggle -->
-<style>
-    html.dark body { background-color: #0f172a !important; color: #e2e8f0 !important; }
-    html.dark .bg-white, html.dark .bg-white\/95 { background-color: #1e293b !important; color: #f1f5f9 !important; }
-    html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #0f172a !important; color: #e2e8f0 !important; }
-    html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; }
-    html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-slate-700,
-    html.dark .text-royal-900, html.dark .text-royal-800 { color: #f1f5f9 !important; }
-    html.dark .text-slate-600, html.dark .text-slate-500 { color: #cbd5e1 !important; }
-    html.dark input, html.dark select, html.dark textarea {
-        background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important;
-    }
-    html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
-html.dark .bg-royal-50, html.dark .bg-royal-100, html.dark .bg-blue-50 { background-color: #334155 !important; color: #f8fafc !important; }
-    html.dark .bg-amber-50 { background-color: #451a03 !important; border-color: #92400e !important; }
-    html.dark .text-amber-900 { color: #fde68a !important; }
-    html.dark .bg-red-50 { background-color: #450a0a !important; }
-</style>
-
-<button id="themeToggleBtn" onclick="toggleThemeMode()" title="ብርሃን / ጨለማ ቀይር"
-    class="no-print fixed bottom-5 left-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg border border-slate-300 bg-white text-slate-800 font-bold text-xs hover:scale-105 transition">
-    <span id="themeToggleIcon">🌙</span>
-    <span id="themeToggleText">ጨለማ</span>
-</button>
-
-<script>
-    function applyThemeMode(isDark) {
-        document.documentElement.classList.toggle('dark', isDark);
-        const icon = document.getElementById('themeToggleIcon');
-        const text = document.getElementById('themeToggleText');
-        if (icon && text) {
-            icon.textContent = isDark ? '☀️' : '🌙';
-            text.textContent = isDark ? 'ብርሃን' : 'ጨለማ';
+    <style>
+        html.dark body { background-color: #0f172a !important; color: #e2e8f0 !important; }
+        html.dark .bg-white, html.dark .bg-white\/95 { background-color: #1e293b !important; color: #f1f5f9 !important; }
+        html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #0f172a !important; color: #e2e8f0 !important; }
+        html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; }
+        html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-slate-700,
+        html.dark .text-royal-900, html.dark .text-royal-800 { color: #f1f5f9 !important; }
+        html.dark .text-slate-600, html.dark .text-slate-500 { color: #cbd5e1 !important; }
+        html.dark input, html.dark select, html.dark textarea {
+            background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important;
         }
-    }
-    window.toggleThemeMode = () => {
-        const isDark = !document.documentElement.classList.contains('dark');
-        localStorage.setItem('motta_theme', isDark ? 'dark' : 'light');
-        applyThemeMode(isDark);
-    };
-    applyThemeMode(localStorage.getItem('motta_theme') === 'dark');
-    window.openMobileSettingsModal = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        const langNow = (window.state && window.state.lang) || document.documentElement.lang || 'am';
-        const isAdmin = Boolean(window.state && window.state.adminSession && window.state.adminSession.role !== 'teacher');
-        const existing = document.getElementById('mobile-settings-modal');
-        if (existing) existing.remove();
+        html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+        html.dark .bg-royal-50, html.dark .bg-royal-100, html.dark .bg-blue-50 { background-color: #334155 !important; color: #f8fafc !important; }
+        html.dark .bg-amber-50 { background-color: #451a03 !important; border-color: #92400e !important; }
+        html.dark .text-amber-900 { color: #fde68a !important; }
+        html.dark .bg-red-50 { background-color: #450a0a !important; }
+    </style>
 
-        const modal = document.createElement('div');
-        modal.id = 'mobile-settings-modal';
-        modal.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4';
-        modal.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                    <h3 class="text-lg font-extrabold text-royal-900">⚙️ ቅንብሮች (Settings)</h3>
-                    <button onclick="document.getElementById('mobile-settings-modal').remove()" class="p-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">✕</button>
-                </div>
+    <button id="themeToggleBtn" onclick="toggleThemeMode()" title="ብርሃን / ጨለማ ቀይር"
+        class="no-print fixed bottom-5 left-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg border border-slate-300 bg-white text-slate-800 font-bold text-xs hover:scale-105 transition">
+        <span id="themeToggleIcon">🌙</span>
+        <span id="themeToggleText">ጨለማ</span>
+    </button>
 
-                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                        <div class="font-bold text-sm text-slate-900">ገጽታ (Theme)</div>
-                        <div class="text-xs text-slate-500">ጨለማ ወይም ብርሃን ሁነታ</div>
+    <script>
+        function applyThemeMode(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeToggleIcon');
+            const text = document.getElementById('themeToggleText');
+            if (icon && text) {
+                icon.textContent = isDark ? '☀️' : '🌙';
+                text.textContent = isDark ? 'ብርሃን' : 'ጨለማ';
+            }
+        }
+        window.toggleThemeMode = () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            localStorage.setItem('motta_theme', isDark ? 'dark' : 'light');
+            applyThemeMode(isDark);
+        };
+        applyThemeMode(localStorage.getItem('motta_theme') === 'dark');
+        window.openMobileSettingsModal = () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            const langNow = (window.state && window.state.lang) || document.documentElement.lang || 'am';
+            const isAdmin = Boolean(window.state && window.state.adminSession && window.state.adminSession.role !== 'teacher');
+            const existing = document.getElementById('mobile-settings-modal');
+            if (existing) existing.remove();
+
+            const modal = document.createElement('div');
+            modal.id = 'mobile-settings-modal';
+            modal.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                        <h3 class="text-lg font-extrabold text-royal-900">⚙️ ቅንብሮች (Settings)</h3>
+                        <button onclick="document.getElementById('mobile-settings-modal').remove()" class="p-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">✕</button>
                     </div>
-                    <button onclick="toggleThemeMode(); openMobileSettingsModal();" class="px-4 py-2 rounded-xl bg-royal-900 text-white font-bold text-xs">
-                        ${isDark ? '☀️ ብርሃን (Light)' : '🌙 ጨለማ (Dark)'}
-                    </button>
-                </div>
 
-                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                        <div class="font-bold text-sm text-slate-900">ቋንቋ (Language)</div>
-                        <div class="text-xs text-slate-500">አማርኛ / English</div>
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div>
+                            <div class="font-bold text-sm text-slate-900">ገጽታ (Theme)</div>
+                            <div class="text-xs text-slate-500">ጨለማ ወይም ብርሃን ሁነታ</div>
+                        </div>
+                        <button onclick="toggleThemeMode(); openMobileSettingsModal();" class="px-4 py-2 rounded-xl bg-royal-900 text-white font-bold text-xs">
+                            ${isDark ? '☀️ ብርሃን (Light)' : '🌙 ጨለማ (Dark)'}
+                        </button>
                     </div>
-                    <button onclick="if(window.toggleLanguage){ toggleLanguage(); openMobileSettingsModal(); }" class="px-4 py-2 rounded-xl bg-amber-500 text-royal-950 font-bold text-xs">
-                        ${langNow === 'am' ? '🌐 English' : '🌐 አማርኛ'}
+
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div>
+                            <div class="font-bold text-sm text-slate-900">ቋንቋ (Language)</div>
+                            <div class="text-xs text-slate-500">አማርኛ / English</div>
+                        </div>
+                        <button onclick="if(window.toggleLanguage){ toggleLanguage(); openMobileSettingsModal(); }" class="px-4 py-2 rounded-xl bg-amber-500 text-royal-950 font-bold text-xs">
+                            ${langNow === 'am' ? '🌐 English' : '🌐 አማርኛ'}
+                        </button>
+                    </div>
+
+                    ${isAdmin ? `
+                    <button onclick="document.getElementById('mobile-settings-modal').remove(); navigateTo('admin'); state.adminTab='settings'; renderCurrentView();" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
+                        🏫 የትምህርት ቤት እና አድሚን ቅንብሮች
+                    </button>` : ''}
+
+                    <button onclick="document.getElementById('mobile-settings-modal').remove()" class="w-full py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">
+                        ዝጋ (Close)
                     </button>
-                </div>
-
-                ${isAdmin ? `
-                <button onclick="document.getElementById('mobile-settings-modal').remove(); navigateTo('admin'); state.adminTab='settings'; renderCurrentView();" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
-                    🏫 የትምህርት ቤት እና አድሚን ቅንብሮች
-                </button>` : ''}
-
-                <button onclick="document.getElementById('mobile-settings-modal').remove()" class="w-full py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">
-                    ዝጋ (Close)
-                </button>
-            </div>`;
-        document.body.appendChild(modal);
-    };
-</script>
+                </div>`;
+            document.body.appendChild(modal);
+        };
+    </script>
 </body>
 </html>
